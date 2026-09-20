@@ -1,0 +1,13 @@
+# AXIS-STAR integration contract
+
+Vanilla Vite + strict TypeScript + Three.js. Coordinates: perspective camera at (0,0,10), fov 42, Earth radius ~2.15. Main owns Universe, Renderer, CameraRig, GlassReveal and crystal meshes. Agent A owns particles/, earth/, galaxy/, logo/, star/ and scripts/generate*.ts. Agent B owns site config, index.html, styles, ui and interaction/CrystalLinkLayer.ts. Agent C owns quality config, ScrollController.ts, PointerController.ts and QA scripts.
+
+Shared timeline is src/config/timeline.ts (lead-owned). No framework, GSAP, remote runtime assets or video. All animation state from normalized progress plus tiny idle time.
+
+ParticleUniverse constructor(logoTargets: Float32Array, earthTargets: Float32Array, count: number); public object: THREE.Points; update(progress:number,time:number,reducedMotion:boolean,mobile:boolean,dpr:number):void; setCount(count:number):void; setHover(position:THREE.Vector3,strength:number):void; dispose():void. Load target files via fetch from /assets/logo-targets.bin and /assets/earth-targets.bin (flat xyz float32, 60000 points, deterministic spatially mixed order). Earth(scene) exposes update(progress,time,reducedMotion,mobile), dispose. StarTitle(scene) same; use site.fonts.display and document.fonts.ready.
+
+CrystalLinkLayer(container: HTMLElement,onActive:(index:number)=>void); update(points:readonly {x:number;y:number;visible:boolean}[],progress:number):void; dispose(). Screen coordinates in CSS pixels. onActive(-1) clears hover/focus. Main projects each crystal position. Loader(container): setProgress(fraction), complete():Promise<void>, dispose(). Footer(container): update(progress), showFallback(), dispose(). These use config/site.ts links, assets, fonts. DOM also includes #scroll-hint, #skip-universe anchor targeting #footer-scene (main wires scroll). No other persistent visible text over acts 2 and 3.
+
+QualityManager exposes settings:{tier:string;count:number;dpr:number;glass:boolean;simpleCrystals:boolean;shimmer:boolean}; constructor(); update(deltaSeconds:number):boolean returns true if settings changed; resize():boolean; dispose(). ScrollController exposes targetProgress/renderProgress; update(dt:number,reducedMotion?:boolean):number; seek(progress:number), dispose(). PointerController exposes x/y normalized -1..1 and active:boolean; update(dt), dispose().
+
+index.html: loader, stage with universe canvas/crystal-links/footer-scene, scroll-hint, skip-universe, scroll-track. Main requests WebGL2 on canvas and falls back on failure; creates LoadingManager for real assets. Main owns one rAF lifecycle, pauses on hidden, disposes on HMR. No subagent edits main.ts/Universe.ts.

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="description" content="AXIS-STAR. A personal universe shaped by light, motion, and connection." />
+    <link rel="icon" type="image/png" href="/assets/axis-primary.png" />
+    <title>AXIS-STAR — Personal Universe</title>
+  </head>
+  <body>
+    <a id="skip-universe" class="skip-link" href="#footer-scene">Skip to links</a>
+    <div id="loader" aria-label="Loading AXIS-STAR" role="status" aria-live="polite"></div>
+    <main id="stage" aria-label="AXIS-STAR personal universe">
+      <h1 class="sr-only">AXIS-STAR — Personal Universe</h1>
+      <canvas id="universe" aria-hidden="true"></canvas>
+      <nav id="crystal-links" aria-label="Explore STAR’s universe" aria-hidden="true" inert></nav>
+      <footer id="footer-scene" aria-label="AXIS-STAR links" aria-hidden="true" tabindex="-1" inert></footer>
+    </main>
+    <div id="scroll-hint" aria-hidden="true"><span>SCROLL TO EXPLORE</span><i></i></div>
+    <div id="scroll-track" aria-hidden="true"></div>
+    <noscript><p class="no-script">AXIS-STAR requires JavaScript to render this personal universe.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "axis-star-personal-universe",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "generate": "tsx scripts/generate-logo-targets.ts && tsx scripts/generate-earth-targets.ts",
+    "build": "npm run generate && tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "test:browser": "node scripts/qa.mjs && node scripts/qa-interactions.mjs"
+  },
+  "dependencies": { "three": "^0.180.0" },
+  "devDependencies": { "@types/three": "^0.180.0", "@types/node": "^22.0.0", "typescript": "~5.9.2", "vite": "^7.1.7", "tsx": "^4.20.0", "@napi-rs/canvas": "^0.1.80", "playwright": "^1.55.0" }
+}

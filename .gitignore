@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+artifacts/
+output/
+.env
+.env.*
+!.env.example
+*.pem
+*.key

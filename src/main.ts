@@ -1,0 +1,198 @@
+import './styles/global.css';
+import { LoadingManager } from 'three';
+import { site } from './config/site';
+import { QualityManager } from './config/quality';
+import { actAt, actStops } from './config/timeline';
+import { createRenderer } from './experience/Renderer';
+import { Universe } from './experience/Universe';
+import { ScrollController } from './interaction/ScrollController';
+import { PointerController } from './interaction/PointerController';
+import { CrystalLinkLayer } from './interaction/CrystalLinkLayer';
+import { Loader } from './ui/Loader';
+import { Footer } from './ui/Footer';
+
+const required = <T extends HTMLElement>(selector: string): T => {
+  const element = document.querySelector<T>(selector);
+  if (!element) throw new Error(`Missing ${selector}`);
+  return element;
+};
+const params = new URLSearchParams(location.search);
+const debug = params.get('debug') === '1';
+const stage = required('#stage');
+const canvas = required<HTMLCanvasElement>('#universe');
+const loader = new Loader(required('#loader'));
+const footer = new Footer(required('#footer-scene'));
+const scroll = new ScrollController();
+const pointer = new PointerController();
+const quality = new QualityManager();
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = motionQuery.matches;
+let universe: Universe | undefined;
+let frame = 0;
+let disposed = false;
+let ready = false;
+let last = 0;
+let time = 0;
+let entrance = 0;
+let fps = 60;
+let debugInterval = 0;
+const links = new CrystalLinkLayer(required('#crystal-links'), index => universe?.crystals.setActive(index));
+const hint = document.querySelector<HTMLElement>('#scroll-hint');
+const skip = document.querySelector<HTMLAnchorElement>('#skip-universe');
+let debugOutput: HTMLOutputElement | undefined;
+
+if (debug) {
+  debugOutput = document.createElement('output');
+  debugOutput.id = 'debug';
+  debugOutput.setAttribute('aria-hidden', 'true');
+  Object.assign(debugOutput.style, { position: 'fixed', top: '16px', left: '16px', zIndex: '20', font: '11px/1.7 monospace', color: '#d1d1d1', whiteSpace: 'pre', pointerEvents: 'none' });
+  document.body.append(debugOutput);
+  Object.defineProperty(window, '__AXIS_DEBUG__', { configurable: true, value: {
+    get progress() { return scroll.renderProgress; },
+    get targetProgress() { return scroll.targetProgress; },
+    get act() { return actAt(scroll.renderProgress); },
+    get fps() { return fps; },
+    get tier() { return quality.settings.tier; },
+    get count() { return quality.settings.count; },
+    get dpr() { return quality.settings.dpr; },
+    get reducedMotion() { return reduced; },
+    get ready() { return ready; },
+    get memory() { return universe?.renderer.info.memory; },
+    get drawCalls() { return universe?.renderer.info.render.calls; },
+    get points() { return universe?.renderer.info.render.points; },
+    get activeCrystal() { return universe?.crystals.active ?? -1; },
+    get time() { return time; },
+  } });
+}
+
+const manager = new LoadingManager();
+manager.onProgress = (_url, loaded, total) => loader.setProgress(loaded / total);
+async function assets(): Promise<[Float32Array, Float32Array]> {
+  const binaryUrls = ['/assets/logo-targets.bin', '/assets/earth-targets.bin'];
+  const imageUrls = [site.assets.primaryLogo, site.assets.wordmark];
+  const all = [...binaryUrls, ...imageUrls, 'display-font'];
+  all.forEach(url => manager.itemStart(url));
+  const binary = binaryUrls.map(async url => {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Could not load ${url}`);
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength % 12 || buffer.byteLength < 12) throw new Error(`Invalid target data ${url}`);
+      return new Float32Array(buffer);
+    } finally { manager.itemEnd(url); }
+  });
+  const images = imageUrls.map(async url => {
+    try { const image = new Image(); image.src = url; await image.decode(); }
+    finally { manager.itemEnd(url); }
+  });
+  const fonts = (async () => {
+    try { await document.fonts.load(`600 100px ${site.fonts.display}`); await document.fonts.ready; }
+    catch { /* System fallback remains available. */ }
+    finally { manager.itemEnd('display-font'); }
+  })();
+  const results = await Promise.all([...binary, ...images, fonts]);
+  return [results[0] as Float32Array, results[1] as Float32Array];
+}
+
+function loop(now: number): void {
+  if (disposed || document.hidden || !universe) return;
+  const rawDt = last ? (now - last) / 1000 : 1 / 60;
+  last = now;
+  const dt = Math.min(rawDt, .05);
+  time += dt;
+  if (ready) entrance += dt;
+  if (rawDt > 0 && rawDt < .25) fps += (1 / rawDt - fps) * .05;
+  if (quality.update(rawDt)) universe.resize();
+  const p = scroll.update(dt, reduced);
+  pointer.update(dt);
+  universe.update(p, time, dt, pointer.x, pointer.y, pointer.active, reduced, entrance);
+  links.update(universe.crystals.points, p);
+  footer.update(p);
+  if (hint) {
+    hint.style.opacity = ready && p < .035 ? String(1 - p / .035) : '0';
+    hint.style.visibility = ready && p < .035 ? 'visible' : 'hidden';
+  }
+  debugInterval += dt;
+  if (debugOutput && debugInterval > .2) {
+    debugInterval = 0;
+    debugOutput.textContent = `ACT 0${actAt(p)}  ${p.toFixed(4)}\n${fps.toFixed(0)} fps · ${quality.settings.tier}\n${quality.settings.count.toLocaleString()} particles · DPR ${quality.settings.dpr}\n${pointer.x.toFixed(2)}, ${pointer.y.toFixed(2)}`;
+  }
+  frame = requestAnimationFrame(loop);
+}
+
+function showFallback(): void {
+  ready = true;
+  cancelAnimationFrame(frame);
+  universe?.dispose(); universe = undefined;
+  document.body.classList.add('is-fallback');
+  canvas.hidden = true;
+  required('#crystal-links').hidden = true;
+  required('#scroll-track').hidden = true;
+  if (hint) hint.hidden = true;
+  if (skip) skip.hidden = true;
+  footer.showFallback();
+  void loader.complete();
+}
+
+const onResize = (): void => { quality.resize(); universe?.resize(); };
+const onVisibility = (): void => {
+  cancelAnimationFrame(frame);
+  last = 0;
+  if (!document.hidden && universe && !disposed) frame = requestAnimationFrame(loop);
+};
+const onMotion = (event: MediaQueryListEvent): void => { reduced = event.matches; };
+const onContextLost = (event: Event): void => { event.preventDefault(); showFallback(); };
+const onKey = (event: KeyboardEvent): void => {
+  if (debug && /^[1-5]$/.test(event.key) && !(event.target instanceof HTMLInputElement)) scroll.seek(actStops[Number(event.key) - 1]);
+};
+const onSkip = (event: Event): void => {
+  event.preventDefault();
+  scroll.seek(1);
+  const focusFooter = (): void => {
+    if (disposed) return;
+    if (scroll.renderProgress < .97) { requestAnimationFrame(focusFooter); return; }
+    required('#footer-scene').querySelector<HTMLAnchorElement>('a')?.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(focusFooter);
+};
+window.addEventListener('resize', onResize, { passive: true });
+window.addEventListener('keydown', onKey);
+document.addEventListener('visibilitychange', onVisibility);
+motionQuery.addEventListener('change', onMotion);
+canvas.addEventListener('webglcontextlost', onContextLost);
+skip?.addEventListener('click', onSkip);
+
+async function start(): Promise<void> {
+  if (params.get('fallback') === '1') { showFallback(); return; }
+  let renderer: ReturnType<typeof createRenderer> | undefined;
+  try {
+    renderer = createRenderer(canvas, quality.settings.dpr);
+    const [logo, earth] = await assets();
+    if (disposed) { renderer.dispose(); return; }
+    universe = new Universe(renderer, quality, logo, earth);
+    frame = requestAnimationFrame(loop);
+    await loader.complete();
+    ready = true;
+    document.body.dataset.ready = 'true';
+  } catch (error) {
+    renderer?.dispose();
+    console.warn('AXIS-STAR is using its accessible fallback.', error);
+    showFallback();
+  }
+}
+void start();
+
+function dispose(): void {
+  disposed = true;
+  cancelAnimationFrame(frame);
+  window.removeEventListener('resize', onResize);
+  window.removeEventListener('keydown', onKey);
+  document.removeEventListener('visibilitychange', onVisibility);
+  motionQuery.removeEventListener('change', onMotion);
+  canvas.removeEventListener('webglcontextlost', onContextLost);
+  skip?.removeEventListener('click', onSkip);
+  universe?.dispose(); scroll.dispose(); pointer.dispose(); quality.dispose();
+  loader.dispose(); footer.dispose(); links.dispose(); debugOutput?.remove();
+  if (debug) Reflect.deleteProperty(window, '__AXIS_DEBUG__');
+}
+if (import.meta.hot) import.meta.hot.dispose(dispose);
