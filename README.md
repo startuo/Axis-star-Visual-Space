@@ -1,5 +1,7 @@
 # AXIS-STAR · Personal Universe · V1.1
 
+版本变更见 [更新日志](CHANGELOG.md)。
+
 原生 Vite + TypeScript strict + Three.js 实时个人宇宙。全屏固定舞台以一套主粒子系统连接五幕，另用一个共享 Shader 的 Points 构成 STAR；原生滚动驱动，可平滑倒放。
 
 ## 启动
