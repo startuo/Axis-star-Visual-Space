@@ -14,7 +14,7 @@ Order: particle draw count down to 16,000 desktop / 8,000 mobile; DPR down to 1;
 
 ## Manual visual review
 
-Inspect screenshots for recognizable continents, readable spatial STAR type, continuous Earth/galaxy/logo progression, supplied AXIS silhouette, faceted crystals, unclipped mobile labels, and the actual supplied footer wordmark. Pixel screenshots alone cannot prove GPU occlusion or allocation stability; also review shader and resource lifecycle code. Rendering must use one global Points instance, no per-frame geometry/material creation, and one owner-managed rAF lifecycle with hidden-document pause and teardown.
+Inspect screenshots for recognizable continents, readable spatial STAR type, continuous Earth/galaxy/logo progression, supplied AXIS silhouette, faceted crystals, unclipped mobile labels, and the actual supplied footer wordmark. Pixel screenshots alone cannot prove GPU occlusion or allocation stability; also review shader and resource lifecycle code. Rendering uses one global Points instance and, in V1.1, one dedicated STAR Points instance. There must be no per-frame geometry/material creation, with one owner-managed rAF lifecycle, hidden-document pause, and teardown.
 
 ## Verified result · 2026-09-20
 
@@ -29,3 +29,39 @@ Inspect screenshots for recognizable continents, readable spatial STAR type, con
 - Visually inspected the actual rendered Earth, STAR, galaxy, AXIS constellation, footer, loading, and portrait layouts. Original brand files and copied assets have matching SHA-256 hashes.
 
 Reproducible evidence: `output/playwright/report.json`, `output/playwright/interactions.json`, and the viewport/act PNGs beside them. Final font replacement and physical-mobile GPU verification remain follow-up items.
+
+## V1.1 regression coverage
+
+`node scripts/qa.mjs` now checks STAR at progress .325 as actual `THREE.Points`, its desktop/mobile particle budget, five configured captions, self-hosted font loading with external requests blocked, updated blog labels shared by crystal/footer, and crystal text bounds/minimum font sizes at all seven viewport sizes. It preserves the forward/reverse, idle, memory-count, orientation, reduced-motion, and fallback checks.
+
+`node scripts/qa-interactions.mjs` checks Earth/galaxy pointer influence, attenuation during STAR and AXIS, smooth restoration after leaving, immediate suppression for crystal hover/focus, mobile and reduced-motion suppression, the .73–.905 crystal interaction window, all 21 anchor activations, real WebGL failure, and missing GPU timer extension reporting `null` rather than fabricated timings.
+
+`node scripts/qa-performance.mjs` records 360 frames for STAR and rapid pointer movement with continuous scrolling. It reports rAF cadence, CPU frame submission time, and GPU `TIME_ELAPSED` independently. The debug GPU helper polls a pool of four queries without blocking; disjoint intervals are discarded, unsupported extension yields unknown values, and queries are disposed at teardown. Mocked lifecycle checks verified the four-query cap, unavailable-result behavior, disjoint invalidation, unsupported/null results, and idempotent disposal.
+
+### Preserved V1 baseline
+
+Captured before replacing V1 output: Edge 153.0.4234.48, NVIDIA RTX 3060 Laptop through ANGLE D3D11, 1440×900, DPR 1, 52,000 global particles. STAR: 161.0 fps rAF cadence, GPU mean 0.198 ms / p95 0.394 ms. Rapid pointer+scroll: 165.0 fps, GPU mean 0.087 ms / p95 0.103 ms. These are local device observations, not physical-phone or universal performance guarantees. V1 timing wraps its existing frame callback; V1.1 timing wraps the scene render. Both queries measure GPU commands, independently of CPU frame interval.
+
+Baseline evidence is preserved in `output/playwright/v1-baseline-performance.json`; the script refuses to overwrite it. V1.1 measurements go to `output/playwright/v1.1-performance.json`. V1.1 final build and browser results are recorded after the integrated upgrade is ready.
+
+## Verified V1.1 result · 2026-09-23
+
+- Production build passed: strict TypeScript zero errors; application JS 48.08 kB, CSS 8.45 kB, Three.js chunk 495.18 kB before gzip. Version 1.1.0; no new runtime dependency.
+- All seven viewport widths passed the integrated regression: 320, 375, 390, 768, 1440, 1920 and 2560. After adjusting mobile bottom spacing and landscape crystal positions, the four mobile/tablet widths were rerun with zero failures, including per-label hit testing after rotation and at least 24px bottom spacing. Screenshots verified true particle STAR, readable continents, spiral arms, original AXIS silhouette and five captions.
+- Interaction suite passed with zero warnings/errors and all 21 crystal-pointer/crystal-keyboard/footer activations. Earth/galaxy attraction becomes weaker during STAR/AXIS, drops to zero on crystal hover/focus, and restores below 0.005 on departure. Touch and reduced-motion disable it. The .735–.902 test points stay clickable; .725/.91 do not. Reduced-motion reverse screenshots match exactly.
+- Real WebGL2 failure preserves both original images and seven links. Missing GPU timing support correctly returns false/null/0. Local fonts load with remote requests blocked. All three original brand PNGs still match their source SHA-256 hashes.
+- Short landscape checks at 667×375, 844×390 and 640×320 preserve all seven footer links and the complete signature; their centers hit the intended anchors. The footer switches to a two-column brand/navigation composition to avoid clipping while keeping the original image and content structure.
+
+### GPU measurements
+
+Edge 153.0.4234.48, NVIDIA RTX 3060 Laptop via ANGLE D3D11, 1440×900, DPR 1. Each scenario samples 360 frames; query results arrive asynchronously. STAR uses 52,000 global + 14,000 glyph particles. Normal pages do not enable the timer.
+
+| Scenario | GPU mean | GPU p95 | CPU submission mean | rAF cadence |
+| --- | ---: | ---: | ---: | ---: |
+| STAR | 0.104 ms | 0.116 ms | 0.450 ms | 159.2 fps |
+| First pointer + scroll traversal | 0.387 ms | 2.912 ms | 0.746 ms | 152.7 fps |
+| Repeated pointer + scroll traversal | 0.381 ms | 2.757 ms | 0.237 ms | 165.0 fps |
+
+All three scenarios had 6.2 ms rAF p95 and no browser errors. The first traversal has a lower mean cadence than its repeat; initial material/resource work and browser scheduling are possible contributors, not proven causes. The stress sweep reaches progress .70, where V1.1 has already introduced transmissive crystals; its GPU workload is higher than the preserved V1 sweep. These samples do not isolate pointer cost or prove an across-device speedup. STAR GPU timing is lower than the preserved baseline on this machine, while the stress GPU mean is higher. Physical-phone performance remains unverified.
+
+Evidence: `output/playwright/v1.1-seven-sizes.json` (full regression), `report.json` (mobile refinement regression), `interactions.json`, `landscape-footer.json`, `v1.1-performance.json`, plus the matching screenshots. The font remains an explicitly temporary, self-hosted Space Grotesk selection pending a formal brand font; no personal biography was invented.

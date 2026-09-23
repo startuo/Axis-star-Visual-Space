@@ -1,13 +1,29 @@
-# AXIS-STAR integration contract
+# AXIS-STAR V1.1 architecture
 
-Vanilla Vite + strict TypeScript + Three.js. Coordinates: perspective camera at (0,0,10), fov 42, Earth radius ~2.15. Main owns Universe, Renderer, CameraRig, GlassReveal and crystal meshes. Agent A owns particles/, earth/, galaxy/, logo/, star/ and scripts/generate*.ts. Agent B owns site config, index.html, styles, ui and interaction/CrystalLinkLayer.ts. Agent C owns quality config, ScrollController.ts, PointerController.ts and QA scripts.
+Vite, strict TypeScript and Three.js. A fixed WebGL2 stage follows a native 700svh scroll track. One owner-managed requestAnimationFrame loop updates damped progress, pointer, scene, projected links, captions and footer. Hidden documents pause rendering; HMR disposes listeners, GPU resources and UI. Runtime assets are local.
 
-Shared timeline is src/config/timeline.ts (lead-owned). No framework, GSAP, remote runtime assets or video. All animation state from normalized progress plus tiny idle time.
+## Scene and particle data
 
-ParticleUniverse constructor(logoTargets: Float32Array, earthTargets: Float32Array, count: number); public object: THREE.Points; update(progress:number,time:number,reducedMotion:boolean,mobile:boolean,dpr:number):void; setCount(count:number):void; setHover(position:THREE.Vector3,strength:number):void; dispose():void. Load target files via fetch from /assets/logo-targets.bin and /assets/earth-targets.bin (flat xyz float32, 60000 points, deterministic spatially mixed order). Earth(scene) exposes update(progress,time,reducedMotion,mobile), dispose. StarTitle(scene) same; use site.fonts.display and document.fonts.ready.
+Universe owns the camera, global particle system, STAR particle system, Earth depth surface, crystals, environment map and opening glass pass. The perspective camera has a 42-degree field of view and backs away in portrait. Earth radius is approximately 2.15 world units.
 
-CrystalLinkLayer(container: HTMLElement,onActive:(index:number)=>void); update(points:readonly {x:number;y:number;visible:boolean}[],progress:number):void; dispose(). Screen coordinates in CSS pixels. onActive(-1) clears hover/focus. Main projects each crystal position. Loader(container): setProgress(fraction), complete():Promise<void>, dispose(). Footer(container): update(progress), showFallback(), dispose(). These use config/site.ts links, assets, fonts. DOM also includes #scroll-hint, #skip-universe anchor targeting #footer-scene (main wires scroll). No other persistent visible text over acts 2 and 3.
+ParticleUniverse uses one THREE.Points with precomputed scatter, Earth, galaxy and supplied AXIS logo targets. The vertex shader interpolates immutable buffers. About 1.7% of the same population becomes crystal inclusions. Seven shared matrix uniforms keep inclusions attached to rotating crystals. Hover glow uses a reusable Float32Array and delta-aware damping.
 
-QualityManager exposes settings:{tier:string;count:number;dpr:number;glass:boolean;simpleCrystals:boolean;shimmer:boolean}; constructor(); update(deltaSeconds:number):boolean returns true if settings changed; resize():boolean; dispose(). ScrollController exposes targetProgress/renderProgress; update(dt:number,reducedMotion?:boolean):number; seek(progress:number), dispose(). PointerController exposes x/y normalized -1..1 and active:boolean; update(dt), dispose().
+StarTitle adds one Points object. After the configured display font loads, a temporary 2D canvas samples S, T, A and R once. Deterministic, interleaved targets preserve every letter when drawRange falls. Canvas pixels never become a WebGL texture. GPU uniforms control scatter, formation, orbit and exit; Earth writes real depth to occlude particles behind it. STAR shares the global particle fragment shader and pointer chunk. Earth particle brightness is reduced during the STAR hold to separate glyph strokes from continents.
 
-index.html: loader, stage with universe canvas/crystal-links/footer-scene, scroll-hint, skip-universe, scroll-track. Main requests WebGL2 on canvas and falls back on failure; creates LoadingManager for real assets. Main owns one rAF lifecycle, pauses on hidden, disposes on HMR. No subagent edits main.ts/Universe.ts.
+## Interaction and timeline
+
+src/config/timeline.ts owns transitions and act boundaries: .19, .39, .58 and .88. Crystal interaction runs .73–.905 and exits during the footer transition. All transforms derive from scroll progress, so reverse scrolling follows the same path.
+
+PointerController supplies damped normalized coordinates and bounded velocity. Universe unprojects them onto a world plane; shaders convert that position to view space with depth compensation. A bounded local field applies tangential motion, radial attraction and core/ring lighting without changing target buffers. Influence decays on departure and weakens near STAR/AXIS. Touch, reduced motion, DOM controls and crystal hover/focus suppress it. Camera parallax also stops in touch/reduced modes.
+
+CrystalConstellation owns seven meshes, hit testing and projected screen coordinates. CrystalLinkLayer renders semantic anchors from those coordinates and the same interaction window. Focus takes priority over hover. Mobile projection reserves room for labels and a 24px bottom margin. All URLs, names and five caption pairs come from src/config/site.ts.
+
+Display, body and label fonts are separate CSS tokens, currently using a self-hosted, explicitly temporary Space Grotesk font. The original Axis wordmark remains an image in the footer. Missing personal biography is an editable config placeholder, never fabricated visitor copy.
+
+## Workload and lifecycle
+
+QualityManager adjusts existing draw ranges, DPR, glass, crystal material and shimmer after sustained slow frames. STAR follows the global count at 27%, capped at 14,000 desktop / 4,200 mobile. Both Points reuse buffers and the main lifecycle; no per-letter loops or per-frame geometry allocation.
+
+The opening glass pass is bypassed when fully open. Debug mode alone allocates a four-query GpuTimer pool using EXT_disjoint_timer_query_webgl2, polls without blocking and discards disjoint intervals. Unsupported timing is null. CPU submission and browser rAF cadence remain separate measurements.
+
+Reduced motion uses fixed compositions and opacity transitions. WebGL2 creation failure, asset failure or context loss disposes the scene and exposes the original brand images with seven links. Test coverage and measured performance are documented in docs/qa.md.
