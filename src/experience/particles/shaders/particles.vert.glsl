@@ -12,6 +12,7 @@ uniform float uGalaxy;
 uniform float uDisperse;
 uniform float uLogo;
 uniform float uFooter;
+uniform float uStarHero;
 uniform float uTime;
 uniform float uRotation;
 uniform float uReduced;
@@ -24,9 +25,12 @@ uniform float uHoverStrength;
 uniform mat4 uCrystals[7];
 uniform float uCrystalStrength;
 uniform float uContentScale;
+uniform float uCrystalGlow[7];
 
 varying float vAlpha;
 varying float vHero;
+
+#include <axis_pointer>
 
 mat2 rotate(float angle) { float c = cos(angle), s = sin(angle); return mat2(c, -s, s, c); }
 
@@ -57,6 +61,8 @@ void main() {
   vec3 dispersed = galaxy * (1.0 + uDisperse * (0.5 + aDepthSeed * 0.9));
   dispersed.z += (aDepthSeed - 0.5) * uDisperse * 7.0;
   dispersed.xy = rotate(uDisperse * 0.33) * dispersed.xy;
+  // Pull the nucleus outward too: dispersion gains a real pocket of negative space.
+  dispersed.xy += galaxy.xy / max(0.025, length(galaxy.xy)) * uDisperse * (0.75 + aDepthSeed * 0.8);
   p = mix(p, dispersed, uDisperse * g);
   p = mix(p, aLogo, l);
   p.xy += vec2(sin(aPhase + l * 6.0), cos(aPhase + l * 5.0)) * sin(l * 3.14159265) * 0.28;
@@ -65,9 +71,11 @@ void main() {
   float galaxyState = g * (1.0 - l);
   float ocean = 1.0 - smoothstep(2.153, 2.157, length(aEarth));
   float shell = smoothstep(2.18, 2.19, length(aEarth));
-  float earthLight = mix(1.0, 0.19, ocean) * mix(1.0, 0.3, shell);
-  float depthLight = mix(0.25, 1.0, smoothstep(-1.1, 1.9, earth.z));
+  float earthLight = mix(1.40, 0.16, ocean) * mix(1.0, 0.35, shell);
+  float depthLight = mix(0.43, 1.04, smoothstep(-1.1, 1.9, earth.z));
   vAlpha = mix(0.58, earthLight * depthLight, earthState);
+  // Keep the foreground glyphs readable where their strokes cross bright continents.
+  vAlpha *= 1.0 - earthState * uStarHero * 0.52;
   vAlpha *= mix(1.0, 1.4 + .7 * exp(-length(aGalaxy) * .65), galaxyState);
   vAlpha *= 0.76 + 0.24 * aRandom;
 
@@ -99,6 +107,7 @@ void main() {
     vec3 crystalTarget = (uCrystals[crystalIndex] * vec4(inside, 1.)).xyz / uContentScale;
     p = uReduced > .5 ? crystalTarget : mix(p, crystalTarget, uCrystalStrength);
     vAlpha *= uReduced > .5 ? uCrystalStrength * .38 : mix(1., .38, uCrystalStrength);
+    vAlpha *= 1.0 + uCrystalGlow[crystalIndex] * 1.6;
   }
   float survivor = step(0.994, aRandom);
   vec3 resting = vec3(aScatter.xy * 0.46, -7.0 - aDepthSeed * 8.0);
@@ -106,7 +115,8 @@ void main() {
   vAlpha *= mix(1.0, survivor * 0.24, uFooter);
   vAlpha *= uDensity;
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  applyPointerField(mvPosition, vAlpha);
   gl_Position = projectionMatrix * mvPosition;
-  gl_PointSize = clamp(aSize * uDpr * 62.0 * mix(1.0, 1.4, galaxyState) * mix(1.0, 1.6, uMobile) / max(1.0, -mvPosition.z), 0.65, 5.5 * uDpr);
+  gl_PointSize = clamp(aSize * uDpr * 62.0 * (1.0 + 0.13 * earthState) * mix(1.0, 1.4, galaxyState) * mix(1.0, 1.6, uMobile) / max(1.0, -mvPosition.z), 0.65, 5.5 * uDpr);
   vHero = step(0.95, aRandom);
 }

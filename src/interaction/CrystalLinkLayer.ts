@@ -55,8 +55,8 @@ export class CrystalLinkLayer {
 
   update(points: readonly CrystalScreenPoint[], progress: number): void {
     const opacity = smooth(timeline.crystals[0], timeline.crystals[1], progress)
-      * (1 - smooth(0.86, 0.91, progress));
-    const interactive = progress >= 0.79 && progress < 0.89;
+      * (1 - smooth(timeline.crystalExit[0], timeline.crystalExit[1], progress));
+    const interactive = progress >= timeline.crystalInteractive[0] && progress < timeline.crystalInteractive[1];
     if (Math.abs(opacity - this.previousOpacity) > 0.0005) {
       this.container.style.opacity = opacity.toFixed(4);
       this.previousOpacity = opacity;

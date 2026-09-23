@@ -10,6 +10,7 @@ import { PointerController } from './interaction/PointerController';
 import { CrystalLinkLayer } from './interaction/CrystalLinkLayer';
 import { Loader } from './ui/Loader';
 import { Footer } from './ui/Footer';
+import { Captions } from './ui/Captions';
 
 const required = <T extends HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -22,6 +23,7 @@ const stage = required('#stage');
 const canvas = required<HTMLCanvasElement>('#universe');
 const loader = new Loader(required('#loader'));
 const footer = new Footer(required('#footer-scene'));
+const captions = new Captions(required('#act-caption'));
 const scroll = new ScrollController();
 const pointer = new PointerController();
 const quality = new QualityManager();
@@ -61,6 +63,14 @@ if (debug) {
     get drawCalls() { return universe?.renderer.info.render.calls; },
     get points() { return universe?.renderer.info.render.points; },
     get activeCrystal() { return universe?.crystals.active ?? -1; },
+    get starCount() { return universe?.star.count ?? 0; },
+    get starIsPoints() { return universe?.star.object.isPoints ?? false; },
+    get pointerStrength() { return universe?.pointerStrength ?? 0; },
+    get pointerRadius() { return universe?.pointerRadius ?? 0; },
+    get pointerVelocity() { return universe ? [universe.pointerVelocity.x, universe.pointerVelocity.y] : [0, 0]; },
+    get gpuSupported() { return universe?.gpu?.supported ?? false; },
+    get gpuMs() { return universe?.gpu?.latestMs ?? null; },
+    get gpuSamples() { return universe?.gpu?.samples ?? 0; },
     get time() { return time; },
   } });
 }
@@ -86,7 +96,7 @@ async function assets(): Promise<[Float32Array, Float32Array]> {
     finally { manager.itemEnd(url); }
   });
   const fonts = (async () => {
-    try { await document.fonts.load(`600 100px ${site.fonts.display}`); await document.fonts.ready; }
+    try { await document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.display}`); await document.fonts.ready; }
     catch { /* System fallback remains available. */ }
     finally { manager.itemEnd('display-font'); }
   })();
@@ -105,9 +115,10 @@ function loop(now: number): void {
   if (quality.update(rawDt)) universe.resize();
   const p = scroll.update(dt, reduced);
   pointer.update(dt);
-  universe.update(p, time, dt, pointer.x, pointer.y, pointer.active, reduced, entrance);
+  universe.update(p, time, dt, pointer.x, pointer.y, pointer.active, reduced, entrance, pointer.velocityX, pointer.velocityY, pointer.overLink);
   links.update(universe.crystals.points, p);
   footer.update(p);
+  captions.update(p);
   if (hint) {
     hint.style.opacity = ready && p < .035 ? String(1 - p / .035) : '0';
     hint.style.visibility = ready && p < .035 ? 'visible' : 'hidden';
@@ -127,6 +138,7 @@ function showFallback(): void {
   document.body.classList.add('is-fallback');
   canvas.hidden = true;
   required('#crystal-links').hidden = true;
+  required('#act-caption').hidden = true;
   required('#scroll-track').hidden = true;
   if (hint) hint.hidden = true;
   if (skip) skip.hidden = true;
@@ -169,7 +181,7 @@ async function start(): Promise<void> {
     renderer = createRenderer(canvas, quality.settings.dpr);
     const [logo, earth] = await assets();
     if (disposed) { renderer.dispose(); return; }
-    universe = new Universe(renderer, quality, logo, earth);
+    universe = new Universe(renderer, quality, logo, earth, debug);
     frame = requestAnimationFrame(loop);
     await loader.complete();
     ready = true;
@@ -192,7 +204,7 @@ function dispose(): void {
   canvas.removeEventListener('webglcontextlost', onContextLost);
   skip?.removeEventListener('click', onSkip);
   universe?.dispose(); scroll.dispose(); pointer.dispose(); quality.dispose();
-  loader.dispose(); footer.dispose(); links.dispose(); debugOutput?.remove();
+  loader.dispose(); footer.dispose(); captions.dispose(); links.dispose(); debugOutput?.remove();
   if (debug) Reflect.deleteProperty(window, '__AXIS_DEBUG__');
 }
 if (import.meta.hot) import.meta.hot.dispose(dispose);

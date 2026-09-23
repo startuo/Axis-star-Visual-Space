@@ -29,7 +29,7 @@ export class Earth {
           if (uOpacity < grain) discard;
           float light = max(0.0, dot(normalize(vNormal), normalize(vec3(-0.5, 0.55, 1.0))));
           float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(-vPosition))), 4.0);
-          gl_FragColor = vec4(vec3(0.013 + light * 0.012 + rim * 0.022), 1.0);
+          gl_FragColor = vec4(vec3(0.013 + light * 0.012 + rim * 0.028), 1.0);
         }
       `,
       uniforms: { uOpacity: { value: 0 } }, depthWrite: true, depthTest: true,
@@ -44,8 +44,8 @@ export class Earth {
         varying vec3 vPosition;
         void main() {
           float facing = abs(dot(normalize(vNormal), normalize(-vPosition)));
-          float rim = pow(1.0 - facing, 5.0);
-          gl_FragColor = vec4(vec3(0.78, 0.82, 0.86), rim * uOpacity * 0.115);
+          float rim = pow(1.0 - facing, 5.5);
+          gl_FragColor = vec4(vec3(0.82, 0.84, 0.86), rim * uOpacity * 0.16);
         }
       `,
       uniforms: { uOpacity: { value: 0 } }, transparent: true, depthWrite: false,
@@ -57,8 +57,8 @@ export class Earth {
   }
 
   update(progress: number, _time: number, reducedMotion: boolean, _mobile: boolean): void {
-    const appearance = reducedMotion ? smooth(0, 0.14, progress) : smooth(0.095, 0.19, progress);
-    const departure = 1 - smooth(timeline.galaxy[0], 0.45, progress);
+    const appearance = reducedMotion ? smooth(0, timeline.earth[1] * 0.78, progress) : smooth(timeline.earth[1] * 0.5, timeline.earth[1], progress);
+    const departure = 1 - smooth(timeline.galaxy[0], timeline.galaxy[0] + (timeline.galaxy[1] - timeline.galaxy[0]) * 0.6, progress);
     const opacity = appearance * departure;
     this.body.visible = opacity > 0.001;
     this.atmosphere.visible = opacity > 0.001;

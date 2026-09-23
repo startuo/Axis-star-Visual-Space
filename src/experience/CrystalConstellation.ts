@@ -3,7 +3,7 @@ import {
   Mesh, MeshPhysicalMaterial, Raycaster, Vector2, Vector3,
   type Camera, type Intersection, type Object3D,
 } from 'three';
-import { smooth } from '../config/timeline';
+import { smooth, timeline } from '../config/timeline';
 
 const DESKTOP = [
   [-3.65, 1.82, .45], [-4.22, -.20, -.5], [-2.78, -2.08, .3],
@@ -20,7 +20,7 @@ export class CrystalConstellation {
   readonly hoverPosition = new Vector3();
   readonly meshes: Mesh<OctahedronGeometry, MeshPhysicalMaterial>[] = [];
   private readonly outlines: LineSegments<EdgesGeometry, LineBasicMaterial>[] = [];
-  private readonly scales = [.28, .33, .255, .29, .31, .265, .32];
+  private readonly scales = [.34, .40, .31, .35, .38, .33, .40];
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
   private readonly projected = new Vector3();
@@ -59,28 +59,41 @@ export class CrystalConstellation {
   setActive(index: number): void { this.labelActive = index; }
 
   update(progress: number, time: number, dt: number, reduced: boolean, mobile: boolean, simple: boolean, camera: Camera, px: number, py: number, pointerActive: boolean): void {
-    const appear = smooth(.755, .808, progress);
-    const leave = smooth(.859, .925, progress);
+    const appear = smooth(...timeline.crystals, progress);
+    const leave = smooth(...timeline.crystalExit, progress);
     const alpha = appear * (1 - leave);
-    const interactive = progress > .795 && progress < .872;
+    const interactive = progress >= timeline.crystalInteractive[0] && progress < timeline.crystalInteractive[1];
     this.object.visible = alpha > .001;
+    const compactLandscape = mobile && innerWidth > innerHeight && innerHeight <= 550;
     const layout = mobile ? PORTRAIT : DESKTOP;
-    const verticalScale = mobile ? Math.min(1, (camera.position.z * Math.tan(21 * Math.PI / 180) - .82) / 4.7) : 1;
+    const halfHeight = camera.position.z * Math.tan(21 * Math.PI / 180);
+    // Reserve the label's lower half, 24px safe space and a little idle-motion room.
+    const bottomReserve = (innerWidth <= 700 ? 94 : 120) * halfHeight * 2 / innerHeight;
+    const verticalScale = mobile ? Math.min(1, (halfHeight - Math.max(1.02, bottomReserve)) / 4.7) : 1;
     const idle = reduced ? 0 : time;
     for (let i = 0; i < 7; i++) {
       const mesh = this.meshes[i];
       const position = layout[i];
       const expansion = reduced ? 1 : 1 + (1 - appear) * .3 + leave * .45;
       mesh.position.set(position[0] * expansion, position[1] * verticalScale * expansion + (reduced ? 0 : Math.sin(time * .28 + i * 1.4) * .055), position[2]);
+      if (compactLandscape) {
+        const row = Math.floor(i / 2);
+        const firstRow = Math.max(95, innerHeight * .28);
+        const pixelY = i === 6 ? innerHeight - 68 : firstRow + row * (innerHeight - 88 - firstRow) / 2;
+        const ndcX = i === 6 ? 0 : (i % 2 ? .68 : -.68);
+        const depthScale = (camera.position.z - position[2]) / camera.position.z;
+        mesh.position.set(ndcX * halfHeight * innerWidth / innerHeight * depthScale * expansion,
+          (1 - pixelY / innerHeight * 2) * halfHeight * depthScale * expansion, position[2]);
+      }
       mesh.rotation.set(.2 + i * .29 + idle * .025, i * .7 + idle * (.024 + i * .002), -.4 + i * .16 + Math.sin(idle * .15 + i) * .05);
-      this.hoverScales[i] += ((this.active === i ? 1.055 : 1) - this.hoverScales[i]) * (1 - Math.exp(-10 * dt));
-      mesh.scale.setScalar(this.scales[i] * (mobile ? .79 : 1) * this.hoverScales[i]);
+      this.hoverScales[i] += ((this.active === i ? 1.085 : 1) - this.hoverScales[i]) * (1 - Math.exp(-10 * dt));
+      mesh.scale.setScalar(this.scales[i] * (compactLandscape ? .68 : mobile ? .85 : 1) * this.hoverScales[i]);
       mesh.material.opacity = alpha * .91;
       const transmission = simple ? 0 : .78;
       if ((mesh.material.transmission === 0) !== (transmission === 0)) mesh.material.needsUpdate = true;
       mesh.material.transmission = transmission;
-      mesh.material.emissive.setScalar(this.active === i ? .025 : .002);
-      this.outlines[i].material.opacity = alpha * (this.active === i ? .62 : .27);
+      mesh.material.emissive.setScalar(.002 + (this.hoverScales[i] - 1) / .085 * .045);
+      this.outlines[i].material.opacity = alpha * (.32 + (this.hoverScales[i] - 1) / .085 * .4);
       mesh.updateMatrixWorld();
       this.projected.copy(mesh.position).project(camera);
       this.points[i].x = (this.projected.x * .5 + .5) * innerWidth;
