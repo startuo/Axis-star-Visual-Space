@@ -23,15 +23,15 @@ export class GlassReveal {
         float distanceToEdge=length(q)-radius;
         float rim=exp(-abs(distanceToEdge)*48.);
         vec2 direction=normalize(q+vec2(.0001));
-        vec2 uv=vUv+direction*rim*.023*(1.-uOpen);
-        vec2 blur=vec2(2.5)/uResolution*(1.-uOpen);
+        vec2 uv=vUv+direction*rim*.016*(1.-uOpen);
+        vec2 blur=vec2(3.)/uResolution*(1.-uOpen);
         vec3 col=texture2D(tScene,uv).rgb;
         if(uSimple<.5){
           col=col*.4+(texture2D(tScene,uv+blur).rgb+texture2D(tScene,uv-blur).rgb+texture2D(tScene,uv+vec2(blur.x,-blur.y)).rgb+texture2D(tScene,uv+vec2(-blur.x,blur.y)).rgb)*.15;
         }
         float aperture=1.-smoothstep(-.09,.13,distanceToEdge);
-        col=mix(vec3(.0196),col,aperture);
-        col+=vec3(rim*.08*(1.-uOpen));
+        col=mix(texture2D(tScene,vUv).rgb*.45+vec3(.0108),col,aperture);
+        col+=vec3(rim*.045*(1.-uOpen));
         gl_FragColor=vec4(col,1.);
       }`,
   });

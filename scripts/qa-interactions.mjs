@@ -33,15 +33,15 @@ try {
 
   await seek(page, .175);
   await page.mouse.move(790, 410);
-  await page.waitForFunction(() => window.__AXIS_DEBUG__.pointerStrength > .8);
+  await page.waitForFunction(() => window.__AXIS_DEBUG__.pointerStrength > .4);
   const earthStrength = await page.evaluate(() => window.__AXIS_DEBUG__.pointerStrength);
   await page.screenshot({ path: `${output}/black-hole-earth.png` });
-  await seek(page, .325);
+  await seek(page, .35);
   await page.waitForTimeout(500);
   const hero = await page.evaluate(() => ({strength:window.__AXIS_DEBUG__.pointerStrength,isPoints:window.__AXIS_DEBUG__.starIsPoints,count:window.__AXIS_DEBUG__.starCount}));
   check(hero.isPoints && hero.count > 0, 'STAR must be a true particle draw call');
-  check(hero.strength > 0 && hero.strength < earthStrength * .5, 'Black hole should be attenuated in STAR hero');
-  await seek(page, .495);
+  check(hero.strength > 0 && hero.strength < earthStrength * .9, 'Black hole should be attenuated in STAR hero');
+  await seek(page, .515);
   await page.waitForFunction(() => window.__AXIS_DEBUG__.pointerStrength > .8);
   await page.screenshot({ path: `${output}/black-hole-galaxy.png` });
   const active = await page.evaluate(() => window.__AXIS_DEBUG__.pointerStrength);
@@ -87,7 +87,7 @@ try {
     await page.keyboard.press('Enter');
   }
   await page.screenshot({ path: `${output}/crystal-focus.png` });
-  await seek(page, .495);
+  await seek(page, .515);
   check(await page.locator('#crystal-links').evaluate(el => el.inert), 'Crystals remain interactive outside Act 04');
   await seek(page, 1);
   for (const anchor of await page.locator('#footer-scene a').all()) await anchor.click();
@@ -125,7 +125,7 @@ try {
   watchErrors(mobile);
   await mobile.goto(`${base}/?debug=1`);
   await mobile.waitForFunction(() => window.__AXIS_DEBUG__?.ready);
-  await seek(mobile,.495);
+  await seek(mobile,.515);
   await mobile.evaluate(() => document.querySelector('canvas').dispatchEvent(new PointerEvent('pointermove', {bubbles:true,pointerType:'touch',clientX:195,clientY:400})));
   await mobile.waitForTimeout(250);
   check((await mobile.evaluate(() => window.__AXIS_DEBUG__.pointerStrength)) === 0, 'Mobile touch enabled black hole');

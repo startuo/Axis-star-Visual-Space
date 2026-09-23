@@ -7,6 +7,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Axis Greeting CJK';
+  src: url('/fonts/greeting-cjk.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --background: #050505;

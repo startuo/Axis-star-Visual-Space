@@ -4,13 +4,24 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const baseline = process.env.QA_BASELINE === '1';
+const version = JSON.parse(await readFile('package.json', 'utf8')).version;
+const profile = process.env.QA_PROFILE || 'desktop';
+const profiles = { desktop: { width: 1440, height: 900 }, laptop: { width: 1366, height: 768 }, mobile: { width: 390, height: 844 } };
+if (!profiles[profile]) throw new Error(`Unknown QA_PROFILE: ${profile}`);
+const viewport = profiles[profile];
+const mobile = profile === 'mobile';
+const prefix = baseline ? 'v1-baseline' : `v${version.split('.').slice(0, 2).join('.')}-${profile}`;
 const base = process.env.QA_URL || 'http://127.0.0.1:4173';
 const output = path.resolve('output/playwright');
 await mkdir(output, { recursive: true });
 if (baseline && existsSync(path.join(output, 'v1-baseline-performance.json'))) throw new Error('The captured V1 baseline is preserved; refusing to overwrite it.');
 const executablePath = [process.env.QA_BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => p && existsSync(p));
 const browser = await chromium.launch({ executablePath, headless: true, args: ['--enable-webgl'] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const context = await browser.newContext({ viewport, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile });
+if (profile === 'laptop') await context.addInitScript(() => {
+  Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 });
+  Object.defineProperty(navigator, 'deviceMemory', { get: () => 4 });
+});
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
@@ -60,13 +71,13 @@ await page.addInitScript(({ baseline }) => {
   };
 }, { baseline });
 
-const report = { version: baseline ? 'V1 baseline' : 'V1.1', url: base, browser: await browser.version(), capturedAt: new Date().toISOString(), viewport: [1440, 900], runs: [], errors };
+const report = { version: baseline ? 'V1 baseline' : version, profile, profileNote: profile === 'laptop' ? '1366x768 with 4-core/4-GB browser hints; same physical GPU, not a separate low-end device.' : mobile ? 'Touch/mobile viewport emulation on desktop GPU; not physical-phone performance.' : 'Desktop viewport on the local machine.', url: base, browser: await browser.version(), capturedAt: new Date().toISOString(), viewport: [viewport.width, viewport.height], runs: [], errors };
 try {
   report.distHtml = await readFile('dist/index.html', 'utf8');
   await page.goto(`${base}/?debug=1`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__AXIS_DEBUG__?.ready, undefined, { timeout: 20000 });
   await page.addStyleTag({ content: '#debug { display:none!important; }' });
-  const scenarios = [['star', baseline ? 0.3 : 0.325, false], ['pointer-scroll-stress', 0.3, true]];
+  const scenarios = [['star', baseline ? 0.3 : 0.35, false], ['pointer-scroll-stress', 0.3, true]];
   if (!baseline) scenarios.push(['pointer-scroll-warm', 0.3, true]);
   for (const [name, progress, stress] of scenarios) {
     await page.evaluate(p => scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)), progress);
@@ -104,12 +115,12 @@ try {
       requestAnimationFrame(tick);
     }), { stress, baseline });
     report.runs.push({ name, ...sample });
-    await page.screenshot({ path: path.join(output, `${baseline ? 'v1-baseline' : 'v1.1'}-${name}.png`) });
+    await page.screenshot({ path: path.join(output, `${prefix}-${name}.png`) });
   }
 } catch(error) { errors.push(error.stack || String(error)); }
 finally {
   await browser.close();
-  await writeFile(path.join(output, `${baseline ? 'v1-baseline' : 'v1.1'}-performance.json`), JSON.stringify(report, null, 2));
+  await writeFile(path.join(output, `${prefix}-performance.json`), JSON.stringify(report, null, 2));
 }
 console.log(JSON.stringify(report, null, 2));
 if(errors.length) process.exitCode=1;

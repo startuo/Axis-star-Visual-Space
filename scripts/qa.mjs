@@ -27,6 +27,7 @@ async function ready(page, query = '?debug=1') {
     return !loader || getComputedStyle(loader).display === 'none' || getComputedStyle(loader).visibility === 'hidden' || Number(getComputedStyle(loader).opacity) < 0.02;
   }, undefined, { timeout: 20000 });
   await page.addStyleTag({ content: '#debug { display: none !important; }' });
+  if (query.includes('debug=1')) await page.waitForFunction(() => window.__AXIS_DEBUG__?.ready);
 }
 
 async function scroll(page, progress) {
@@ -112,7 +113,7 @@ try {
     report.runs.push(run);
     console.log(`QA ${width} × ${height}`);
     await ready(page);
-    for (const [name, progress] of [['scatter', 0], ['earth', 0.175], ['star', 0.325], ['galaxy', 0.495], ['axis', 0.8], ['footer', 1]]) {
+    for (const [name, progress] of [['arrival', 0], ['earth', 0.175], ['star', 0.35], ['galaxy', 0.515], ['axis', 0.8], ['footer', 1]]) {
       await scroll(page, progress);
       const state = await snapshot(page);
       run.acts.push({ name, ...state });
@@ -122,8 +123,8 @@ try {
       assert(Math.abs(state.progress - progress) < 0.005, `${width}/${name}: native scroll progress drift`);
       assert(state.debug?.ready === true, `${width}/${name}: scene did not finish loading`);
       assert(Math.abs((state.debug?.progress ?? -1) - progress) < 0.003, `${width}/${name}: rendered progress did not settle`);
-      if (name !== 'scatter') {
-        const expectedAct = ['earth', 'star', 'galaxy', 'axis', 'footer'].indexOf(name) + 1;
+      {
+        const expectedAct = name === 'arrival' ? 1 : ['earth', 'star', 'galaxy', 'axis', 'footer'].indexOf(name) + 1;
         assert(Number(state.caption?.act) === expectedAct && state.caption?.opacity > .05, `${width}/${name}: narrative caption is missing or hidden`);
         const bounds = state.caption?.bounds;
         assert(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width + 1 && bounds.y + bounds.height <= height + 1, `${width}/${name}: caption outside viewport`);
@@ -165,7 +166,7 @@ try {
     }
     // Native reverse seeking exercises the same state rather than one-way events.
     run.reverse = [];
-    for (const progress of [0.8, 0.495, 0.325, 0.175, 0]) {
+    for (const progress of [0.8, 0.515, 0.35, 0.175, 0]) {
       await scroll(page, progress);
       run.reverse.push(await snapshot(page));
       const reverse = run.reverse.at(-1);

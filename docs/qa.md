@@ -1,6 +1,6 @@
 # Validation
 
-Build the production output with `npm run build`, run `npm run preview -- --port 4173`, then use `node scripts/qa.mjs`. The script uses a separate headless Chromium/Edge profile and only visits the local site. `QA_URL`, `QA_BROWSER`, and comma-separated `QA_WIDTHS` environment variables can override the defaults.
+Build the production output with `npm run build`, run `npm run preview -- --port 4173`, then use `npm run test:browser`. The scripts use a separate headless Chromium/Edge profile and only visit the local site. `QA_URL`, `QA_BROWSER`, and comma-separated `QA_WIDTHS` environment variables can override the defaults. Performance is measured separately with `npm run test:performance`; `QA_PROFILE` accepts `desktop`, `laptop`, or `mobile`.
 
 The script captures all five acts plus the opening at 320, 375, 390, 768, 1440, 1920, and 2560 CSS pixels. It checks native forward/reverse scrolling, orientation progress preservation, horizontal overflow, link destinations, 44px crystal targets, footer wordmark, keyboard Tab/Enter, reduced-motion links, and forced WebGL fallback. Results and screenshots are saved under `output/playwright/`.
 
@@ -14,7 +14,7 @@ Order: particle draw count down to 16,000 desktop / 8,000 mobile; DPR down to 1;
 
 ## Manual visual review
 
-Inspect screenshots for recognizable continents, readable spatial STAR type, continuous Earth/galaxy/logo progression, supplied AXIS silhouette, faceted crystals, unclipped mobile labels, and the actual supplied footer wordmark. Pixel screenshots alone cannot prove GPU occlusion or allocation stability; also review shader and resource lifecycle code. Rendering uses one global Points instance and, in V1.1, one dedicated STAR Points instance. There must be no per-frame geometry/material creation, with one owner-managed rAF lifecycle, hidden-document pause, and teardown.
+Inspect screenshots for recognizable continents, readable spatial greeting type, continuous Earth/galaxy/logo progression, supplied AXIS silhouette, faceted crystals, unclipped mobile labels, and the actual supplied footer wordmark. Pixel screenshots alone cannot prove GPU occlusion or allocation stability; also review shader and resource lifecycle code. V1.2 uses one global Points instance, one bilingual greeting Points instance and one small ambient Points instance. There must be no per-frame geometry/material creation, with one owner-managed rAF lifecycle, hidden-document pause, and teardown.
 
 ## Verified result · 2026-09-20
 
@@ -65,3 +65,34 @@ Edge 153.0.4234.48, NVIDIA RTX 3060 Laptop via ANGLE D3D11, 1440×900, DPR 1. Ea
 All three scenarios had 6.2 ms rAF p95 and no browser errors. The first traversal has a lower mean cadence than its repeat; initial material/resource work and browser scheduling are possible contributors, not proven causes. The stress sweep reaches progress .70, where V1.1 has already introduced transmissive crystals; its GPU workload is higher than the preserved V1 sweep. These samples do not isolate pointer cost or prove an across-device speedup. STAR GPU timing is lower than the preserved baseline on this machine, while the stress GPU mean is higher. Physical-phone performance remains unverified.
 
 Evidence: `output/playwright/v1.1-seven-sizes.json` (full regression), `report.json` (mobile refinement regression), `interactions.json`, `landscape-footer.json`, `v1.1-performance.json`, plus the matching screenshots. The font remains an explicitly temporary, self-hosted Space Grotesk selection pending a formal brand font; no personal biography was invented.
+
+## Verified V1.2 result · 2026-09-24
+
+- Production build passed strict TypeScript: application JS 51.96 kB, CSS 8.60 kB, shared Three.js 495.18 kB before gzip. No runtime package added. Chinese font subset adds 4,848 bytes.
+- All seven widths passed: 320, 375, 390, 768, 1440, 1920, 2560. Fixed stage, captions, full greeting, native/reverse seeking, orientation, crystal label bounds/hit targets, bottom spacing, footer and local-only font/asset requests were checked. Screenshot review confirmed the full English phrase even at 320 CSS pixels.
+- Interaction tests passed all 21 destination activations, visible keyboard focus, skip-to-links, .73–.905 crystal window, hover/focus gravity suppression and recovery. Reduced-motion reverse screenshots remained identical. Actual WebGL2 failure retained both brand images and seven links; unsupported GPU timer returned unknown values.
+- `qa-v1.2.mjs` captured entry at .3/.9/1.7/2.6 seconds. First intro measured 3.02 seconds after assets were ready. Early wheel input fast-forwarded it in .35 seconds, preserved the target and settled to that target. A same-session reload skipped it.
+- English → Chinese → English proximity transitions passed. Both use the same Points buffer: geometry/texture counts stayed constant across morphing. Local CJK font loaded. Ambient count remained nonzero in every act; touch kept English with zero gravity and 630 background points. Screenshots verified Chinese glyphs, the far-side occluded arc, gathering Earth and the stable globe.
+- All three brand PNGs still match their original SHA-256 hashes. New code reuses uniform vectors and immutable buffers, shares one render loop and disposes the added ambient geometry/material. Buffer-count checks support resource stability; they are not a browser heap-allocation profile.
+
+### V1.2 performance measurements
+
+All profiles run **on the same physical NVIDIA RTX 3060 Laptop GPU**, ANGLE D3D11, Edge 153.0.4234.48. Desktop is 1440×900/DPR 1/high quality (52,000 main + 14,000 greeting + 1,800 ambient). Laptop profile is 1366×768/DPR 1 with emulated 4-core/4-GB hints selecting low quality (22,000 + 5,940 + 990). Mobile is 390×844/touch/DPR capped at 1.35 (14,000 + 3,780 + 630), with gravity disabled. These configurations do not establish performance on a second laptop or a physical phone.
+
+Each scenario records 360 frames; GPU queries are asynchronous and separate from CPU submission and rAF cadence. Stress moves the pointer continuously while sweeping scroll progress .18–.70, including the beginning of crystal formation. Warm stress repeats that traversal. Crystal hover stability and link activation are covered separately by the interaction suite.
+
+| Profile / scenario | GPU mean | GPU p95 | CPU submission mean | rAF cadence |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop / greeting | 0.101 ms | 0.113 ms | 0.248 ms | 131.4 fps |
+| Desktop / first stress | 0.326 ms | 2.973 ms | 0.700 ms | 123.1 fps |
+| Desktop / warm stress | 0.324 ms | 2.726 ms | 0.279 ms | 131.5 fps |
+| Laptop config / greeting | 0.051 ms | 0.059 ms | 0.253 ms | 131.0 fps |
+| Laptop config / first stress | 0.246 ms | 2.494 ms | 0.688 ms | 125.1 fps |
+| Laptop config / warm stress | 0.258 ms | 2.673 ms | 0.260 ms | 130.1 fps |
+| Mobile emulation / greeting | 0.036 ms | 0.045 ms | 0.222 ms | 131.4 fps |
+| Mobile emulation / first stress | 0.233 ms | 2.340 ms | 0.574 ms | 126.2 fps |
+| Mobile emulation / warm stress | 0.048 ms | 0.211 ms | 0.224 ms | 131.8 fps |
+
+No browser errors or adaptive quality reductions occurred in these samples. rAF p95 was 8.1–8.2 ms. Current cadence differs from earlier sessions; the measurements do not isolate browser scheduling or prove a V1-to-V1.2 speedup. GPU greeting cost is close to the previous local measurement, while the stress traversal has different act boundaries/workload. Physical-mobile GPU testing and the final brand font remain outstanding.
+
+Evidence: `output/playwright/v1.2-seven-sizes.json`, `v1.2-interactions.json`, `v1.2/report.json`, `v1.2-{desktop,laptop,mobile}-performance.json` and matching screenshots. Reports/screenshots are local ignored artifacts; this document preserves the measured results in version control.

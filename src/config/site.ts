@@ -2,10 +2,12 @@
 export const site = {
   brand: 'AXIS-STAR',
   personalName: 'STAR',
+  greeting: { english: 'Hello, I am STAR', chinese: '你好，我是 STAR' },
   description: 'Personal Universe',
   copyright: '© 2026 AXIS-STAR',
   fonts: {
-    display: '"Space Grotesk", sans-serif',
+    display: '"Space Grotesk", "Axis Greeting CJK", sans-serif',
+    cjk: '"Axis Greeting CJK"',
     body: '"Space Grotesk", sans-serif',
     label: '"Space Grotesk", sans-serif',
     ui: '"Space Grotesk", sans-serif',
@@ -19,7 +21,7 @@ export const site = {
   },
   captions: [
     { id: 'earth', title: 'A POINT OF DEPARTURE', text: 'STAR’s personal universe starts here.' },
-    { id: 'star', title: 'STAR', text: 'The name behind this personal universe.' },
+    { id: 'star', title: 'STAR', text: 'Glad you’re here.' },
     { id: 'galaxy', title: 'TWO PLACES TO EXPLORE', text: 'Overseas Blog. China Blog.' },
     { id: 'axis', title: 'FIND STAR', text: 'Two blogs, one project, four social links.' },
     { id: 'signature', title: 'AXIS-STAR', text: 'Personal Universe · 2026' },

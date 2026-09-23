@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, Scene, ShaderMaterial, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, Scene, ShaderMaterial, Vector2, Vector3, type Camera } from 'three';
 import { smooth, timeline } from '../../config/timeline';
 import fragmentShader from '../particles/shaders/particles.frag.glsl?raw';
 import pointerShader from '../particles/shaders/pointer.glsl?raw';
@@ -8,6 +8,9 @@ import { starGlyphTargets } from './starGlyphTargets';
 export class StarTitle {
   readonly object: Points<BufferGeometry, ShaderMaterial>;
   private activeCount = 14000;
+  private readonly projected = new Vector3();
+  language = 0;
+  proximity = false;
   get count(): number { return this.activeCount; }
 
   constructor(scene: Scene) {
@@ -15,7 +18,7 @@ export class StarTitle {
     const targets = starGlyphTargets();
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(targets.position, 3));
-    geometry.setAttribute('aLetter', new BufferAttribute(targets.letter, 1));
+    geometry.setAttribute('aChinese', new BufferAttribute(targets.chinese, 3));
     geometry.setAttribute('aRandom', new BufferAttribute(targets.random, 1));
     geometry.setAttribute('aPhase', new BufferAttribute(targets.phase, 1));
     geometry.setAttribute('aSize', new BufferAttribute(targets.size, 1));
@@ -25,13 +28,13 @@ export class StarTitle {
       uniforms: {
         uFormation: { value: 0 }, uOrbit: { value: 0 }, uExit: { value: 0 }, uOpacity: { value: 0 },
         uTime: { value: 0 }, uReduced: { value: 0 }, uMobile: { value: 0 }, uDpr: { value: 1 },
-        uDensity: { value: 1 }, uShimmer: { value: 1 },
+        uDensity: { value: 1 }, uShimmer: { value: 1 }, uLanguage: { value: 0 },
         uPointer: { value: new Vector3() }, uPointerStrength: { value: 0 },
         uPointerRadius: { value: 0.75 }, uPointerVelocity: { value: new Vector2() },
       },
     });
     this.object = new Points(geometry, material);
-    this.object.name = 'STAR glyph particle orbit';
+    this.object.name = 'Bilingual greeting particle orbit';
     this.object.renderOrder = 3;
     this.object.frustumCulled = false;
     this.object.visible = false;
@@ -61,6 +64,18 @@ export class StarTitle {
   }
 
   setShimmer(enabled: boolean): void { this.object.material.uniforms.uShimmer.value = enabled ? 1 : 0; }
+
+  interact(x: number, y: number, active: boolean, camera: Camera, dt: number, reduced: boolean, mobile: boolean): void {
+    this.projected.set(0, -.16, 3).project(camera);
+    const centerY = this.projected.y;
+    this.projected.set(2.8, .55, 3).project(camera);
+    const dx = x / Math.max(.1, Math.abs(this.projected.x));
+    const dy = (y - centerY) / Math.max(.10, Math.abs(this.projected.y - centerY) * 1.5);
+    this.proximity = active && !mobile && !reduced && this.object.visible && dx * dx + dy * dy < 1;
+    this.language += ((this.proximity ? 1 : 0) - this.language) * (1 - Math.exp(-5 * dt));
+    if (reduced || mobile) this.language = 0;
+    this.object.material.uniforms.uLanguage.value = this.language;
+  }
 
   setPointer(position: Vector3, strength: number, radius: number, velocity: Vector2): void {
     const u = this.object.material.uniforms;

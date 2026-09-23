@@ -1,4 +1,5 @@
 import { configureTypography, site } from '../config/site';
+import { smooth } from '../config/timeline';
 
 export class Loader {
   private readonly logo: HTMLImageElement;
@@ -53,6 +54,23 @@ export class Loader {
       this.container.setAttribute('aria-hidden', 'true');
     });
     return this.completion;
+  }
+
+  beginIntro(): void {
+    this.setProgress(1);
+    this.container.setAttribute('aria-busy', 'false');
+    this.container.style.background = 'transparent';
+    this.progressText.hidden = true;
+    document.body.classList.remove('is-loading');
+  }
+
+  updateIntro(elapsed: number): void {
+    this.container.style.opacity = String(1 - smooth(.6, 1.2, elapsed));
+    this.logo.style.transform = `scale(${1 - smooth(.6, 1.2, elapsed) * .16})`;
+    if (elapsed >= 1.2) {
+      this.container.hidden = true;
+      this.container.setAttribute('aria-hidden', 'true');
+    }
   }
 
   dispose(): void {

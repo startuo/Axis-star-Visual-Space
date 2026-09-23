@@ -1,7 +1,7 @@
 {
   "name": "axis-star-personal-universe",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -9,7 +9,8 @@
     "build": "npm run generate && tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "check": "tsc --noEmit",
-    "test:browser": "node scripts/qa.mjs && node scripts/qa-interactions.mjs"
+    "test:browser": "node scripts/qa.mjs && node scripts/qa-interactions.mjs && node scripts/qa-v1.2.mjs",
+    "test:performance": "node scripts/qa-performance.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"

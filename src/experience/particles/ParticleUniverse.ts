@@ -63,9 +63,9 @@ export class ParticleUniverse {
     this.setCount(count);
   }
 
-  update(progress: number, time: number, reducedMotion: boolean, mobile: boolean, dpr: number): void {
+  update(progress: number, time: number, reducedMotion: boolean, mobile: boolean, dpr: number, formation = 1): void {
     const u = this.object.material.uniforms;
-    u.uEarth.value = smooth(...timeline.earth, progress);
+    u.uEarth.value = formation;
     u.uGalaxy.value = smooth(...timeline.galaxy, progress);
     u.uDisperse.value = smooth(...timeline.disperse, progress);
     u.uLogo.value = smooth(...timeline.logo, progress);

@@ -11,6 +11,7 @@ import { CrystalLinkLayer } from './interaction/CrystalLinkLayer';
 import { Loader } from './ui/Loader';
 import { Footer } from './ui/Footer';
 import { Captions } from './ui/Captions';
+import { IntroController } from './interaction/IntroController';
 
 const required = <T extends HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -35,12 +36,13 @@ let disposed = false;
 let ready = false;
 let last = 0;
 let time = 0;
-let entrance = 0;
+let intro: IntroController | undefined;
 let fps = 60;
 let debugInterval = 0;
 const links = new CrystalLinkLayer(required('#crystal-links'), index => universe?.crystals.setActive(index));
 const hint = document.querySelector<HTMLElement>('#scroll-hint');
 const skip = document.querySelector<HTMLAnchorElement>('#skip-universe');
+required('#greeting-description').textContent = `${site.greeting.english}. ${site.greeting.chinese}。`;
 let debugOutput: HTMLOutputElement | undefined;
 
 if (debug) {
@@ -65,6 +67,12 @@ if (debug) {
     get activeCrystal() { return universe?.crystals.active ?? -1; },
     get starCount() { return universe?.star.count ?? 0; },
     get starIsPoints() { return universe?.star.object.isPoints ?? false; },
+    get greetingLanguage() { return universe?.star.language ?? 0; },
+    get greetingProximity() { return universe?.star.proximity ?? false; },
+    get ambientCount() { return universe?.ambient.count ?? 0; },
+    get introActive() { return intro?.active ?? false; },
+    get introElapsed() { return intro?.elapsed ?? 0; },
+    get earthFormation() { return intro?.formation ?? 1; },
     get pointerStrength() { return universe?.pointerStrength ?? 0; },
     get pointerRadius() { return universe?.pointerRadius ?? 0; },
     get pointerVelocity() { return universe ? [universe.pointerVelocity.x, universe.pointerVelocity.y] : [0, 0]; },
@@ -96,7 +104,13 @@ async function assets(): Promise<[Float32Array, Float32Array]> {
     finally { manager.itemEnd(url); }
   });
   const fonts = (async () => {
-    try { await document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.display}`); await document.fonts.ready; }
+    try {
+      await Promise.all([
+        document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.display}`, site.greeting.english),
+        document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.cjk}`, site.greeting.chinese),
+      ]);
+      await document.fonts.ready;
+    }
     catch { /* System fallback remains available. */ }
     finally { manager.itemEnd('display-font'); }
   })();
@@ -110,15 +124,20 @@ function loop(now: number): void {
   last = now;
   const dt = Math.min(rawDt, .05);
   time += dt;
-  if (ready) entrance += dt;
+  intro!.update(dt, scroll.targetProgress > .001, reduced);
+  if (!ready) loader.updateIntro(intro!.elapsed);
+  if (!ready && !intro!.active) {
+    ready = true;
+    document.body.dataset.ready = 'true';
+  }
   if (rawDt > 0 && rawDt < .25) fps += (1 / rawDt - fps) * .05;
   if (quality.update(rawDt)) universe.resize();
-  const p = scroll.update(dt, reduced);
+  const p = scroll.update(intro!.active ? 0 : dt, reduced);
   pointer.update(dt);
-  universe.update(p, time, dt, pointer.x, pointer.y, pointer.active, reduced, entrance, pointer.velocityX, pointer.velocityY, pointer.overLink);
+  universe.update(p, time, dt, pointer.x, pointer.y, pointer.active && !intro!.active, reduced, intro!.openness, pointer.velocityX, pointer.velocityY, pointer.overLink, intro!.formation);
   links.update(universe.crystals.points, p);
   footer.update(p);
-  captions.update(p);
+  captions.update(intro!.active ? 0 : Math.max(.05, p));
   if (hint) {
     hint.style.opacity = ready && p < .035 ? String(1 - p / .035) : '0';
     hint.style.visibility = ready && p < .035 ? 'visible' : 'hidden';
@@ -182,10 +201,9 @@ async function start(): Promise<void> {
     const [logo, earth] = await assets();
     if (disposed) { renderer.dispose(); return; }
     universe = new Universe(renderer, quality, logo, earth, debug);
+    intro = new IntroController(reduced || scroll.targetProgress > .001);
+    loader.beginIntro();
     frame = requestAnimationFrame(loop);
-    await loader.complete();
-    ready = true;
-    document.body.dataset.ready = 'true';
   } catch (error) {
     renderer?.dispose();
     console.warn('AXIS-STAR is using its accessible fallback.', error);

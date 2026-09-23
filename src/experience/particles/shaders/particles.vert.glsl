@@ -74,6 +74,7 @@ void main() {
   float earthLight = mix(1.40, 0.16, ocean) * mix(1.0, 0.35, shell);
   float depthLight = mix(0.43, 1.04, smoothstep(-1.1, 1.9, earth.z));
   vAlpha = mix(0.58, earthLight * depthLight, earthState);
+  vAlpha *= 1.0 + approach * 1.8;
   // Keep the foreground glyphs readable where their strokes cross bright continents.
   vAlpha *= 1.0 - earthState * uStarHero * 0.52;
   vAlpha *= mix(1.0, 1.4 + .7 * exp(-length(aGalaxy) * .65), galaxyState);
@@ -117,6 +118,6 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   applyPointerField(mvPosition, vAlpha);
   gl_Position = projectionMatrix * mvPosition;
-  gl_PointSize = clamp(aSize * uDpr * 62.0 * (1.0 + 0.13 * earthState) * mix(1.0, 1.4, galaxyState) * mix(1.0, 1.6, uMobile) / max(1.0, -mvPosition.z), 0.65, 5.5 * uDpr);
+  gl_PointSize = clamp(aSize * uDpr * 62.0 * (1.0 + approach * .65 + 0.13 * earthState) * mix(1.0, 1.4, galaxyState) * mix(1.0, 1.6, uMobile) / max(1.0, -mvPosition.z), 0.65, 5.5 * uDpr);
   vHero = step(0.95, aRandom);
 }

@@ -56,8 +56,8 @@ export class Earth {
     scene.add(this.body, this.atmosphere);
   }
 
-  update(progress: number, _time: number, reducedMotion: boolean, _mobile: boolean): void {
-    const appearance = reducedMotion ? smooth(0, timeline.earth[1] * 0.78, progress) : smooth(timeline.earth[1] * 0.5, timeline.earth[1], progress);
+  update(progress: number, _time: number, reducedMotion: boolean, _mobile: boolean, formation = 1): void {
+    const appearance = smooth(.45, 1, formation);
     const departure = 1 - smooth(timeline.galaxy[0], timeline.galaxy[0] + (timeline.galaxy[1] - timeline.galaxy[0]) * 0.6, progress);
     const opacity = appearance * departure;
     this.body.visible = opacity > 0.001;

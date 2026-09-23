@@ -9,6 +9,7 @@ import { ParticleUniverse } from './particles/ParticleUniverse';
 import { Earth } from './earth/Earth';
 import { StarTitle } from './star/StarTitle';
 import { GpuTimer } from '../performance/GpuTimer';
+import { AmbientStars } from './AmbientStars';
 
 export class Universe {
   readonly scene = new Scene();
@@ -17,6 +18,7 @@ export class Universe {
   readonly particles: ParticleUniverse;
   readonly earth: Earth;
   readonly star: StarTitle;
+  readonly ambient: AmbientStars;
   private readonly glass = new GlassReveal();
   private readonly environment;
   private readonly touchQuery = matchMedia('(pointer: coarse)');
@@ -34,6 +36,7 @@ export class Universe {
     this.scene.add(this.particles.object, this.crystals.object);
     this.earth = new Earth(this.scene);
     this.star = new StarTitle(this.scene);
+    this.ambient = new AmbientStars(this.scene);
     if (debug) this.gpu = new GpuTimer(renderer.getContext() as WebGL2RenderingContext);
     const environmentScene = new RoomEnvironment();
     const pmrem = new PMREMGenerator(renderer);
@@ -60,7 +63,7 @@ export class Universe {
     this.star.setCount(q.count);
   }
 
-  update(progress: number, time: number, dt: number, x: number, y: number, pointerActive: boolean, reduced: boolean, entrance: number, velocityX = 0, velocityY = 0, overLink = false): void {
+  update(progress: number, time: number, dt: number, x: number, y: number, pointerActive: boolean, reduced: boolean, openness: number, velocityX = 0, velocityY = 0, overLink = false, formation = 1): void {
     const mobile = innerWidth < 800 || this.touchQuery.matches;
     const q = this.quality.settings;
     this.rig.update(x, y, reduced, mobile);
@@ -72,31 +75,35 @@ export class Universe {
     this.pointerPosition.copy(this.rig.camera.position).addScaledVector(this.pointerDirection, distance);
     this.pointerVelocity.set(velocityX, velocityY);
     this.crystals.update(progress, time, dt, reduced, mobile, q.simpleCrystals, this.rig.camera, x, y, pointerActive);
-    const hero = smooth(.235, .275, progress) * (1 - smooth(...timeline.starExit, progress));
+    const hero = smooth(...timeline.starFormation, progress) * (1 - smooth(...timeline.starExit, progress));
     const logoState = smooth(...timeline.logo, progress);
     const gate = !mobile && !reduced && pointerActive && !overLink && this.crystals.active < 0;
-    const field = gate ? (1 - hero * .78) * (1 - logoState * .91) * (1 - smooth(.875, .905, progress)) : 0;
+    const sceneStrength = .42 + .58 * smooth(...timeline.galaxy, progress);
+    const field = gate ? sceneStrength * (1 - hero * .35) * (1 - logoState * .91) * (1 - smooth(.875, .905, progress)) : 0;
     this.pointerStrength += (field - this.pointerStrength) * (1 - Math.exp(-10 * dt));
     // Accessibility modes and link interaction suppress the field immediately.
     if (mobile || reduced || overLink || this.crystals.active >= 0) this.pointerStrength = 0;
     this.particles.object.scale.setScalar(mobile ? 1 - .24 * smooth(.65, .715, progress) : 1);
-    this.particles.update(progress, time, reduced, mobile, q.dpr);
+    this.particles.update(progress, time, reduced, mobile, q.dpr, formation);
+    this.particles.object.visible = formation > .001;
     this.particles.setShimmer(q.shimmer);
     this.particles.setPointer(this.pointerPosition, this.pointerStrength, this.pointerRadius, this.pointerVelocity);
     this.particles.setActiveCrystal(this.crystals.active);
-    this.earth.update(progress, time, reduced, mobile);
+    this.earth.update(progress, time, reduced, mobile, formation);
     this.star.update(progress, time, reduced, mobile);
     this.star.setShimmer(q.shimmer);
-    this.star.setPointer(this.pointerPosition, this.pointerStrength * .28, this.pointerRadius, this.pointerVelocity);
+    this.star.interact(x, y, pointerActive && !overLink, this.rig.camera, dt, reduced, mobile);
+    this.star.setPointer(this.pointerPosition, this.pointerStrength * .8, this.pointerRadius, this.pointerVelocity);
+    this.ambient.update(time, reduced, mobile, q.dpr, q.count, q.shimmer, smooth(...timeline.footer, progress), this.pointerPosition, this.pointerStrength, this.pointerVelocity);
     this.particles.setHover(this.crystals.hoverPosition, this.crystals.active >= 0 ? .06 : 0);
-    const open = reduced ? 1 : Math.min(smooth(0, 1.65, entrance), .72 + .28 * smooth(0, .037, progress));
+    const open = reduced ? 1 : openness;
     this.gpu?.begin();
     this.glass.render(this.renderer, this.scene, this.rig.camera, open, !q.glass || mobile);
     this.gpu?.end();
   }
 
   dispose(): void {
-    this.particles.dispose(); this.earth.dispose(); this.star.dispose();
+    this.particles.dispose(); this.earth.dispose(); this.star.dispose(); this.ambient.dispose();
     this.crystals.dispose(); this.glass.dispose(); this.environment.dispose();
     this.gpu?.dispose();
     this.scene.clear(); this.renderer.dispose();
