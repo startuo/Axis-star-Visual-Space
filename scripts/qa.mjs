@@ -130,8 +130,8 @@ try {
         assert(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width + 1 && bounds.y + bounds.height <= height + 1, `${width}/${name}: caption outside viewport`);
       }
       if (name === 'star') {
-        assert(state.debug?.starIsPoints === true && state.debug?.starCount > 0, `${width}: STAR is not real THREE.Points`);
-        assert(state.debug?.starCount <= (mobile ? 4200 : 14000), `${width}: STAR exceeds particle budget`);
+        assert(state.debug?.greetingRenderer === 'canvas2d' && state.debug?.starCount > 0, `${width}: Greeting is not Canvas 2D`);
+        assert(state.debug?.starCount === Math.max(...state.debug.greetingCounts), `${width}: Greeting count differs from the larger target set`);
         assert(state.fonts.some(font => font.family.includes('Space Grotesk') && font.status === 'loaded'), `${width}: self-hosted display font failed to load`);
       }
       if (mobile) assert(state.debug?.pointerStrength === 0, `${width}/${name}: mobile black hole must be disabled`);

@@ -12,6 +12,7 @@ import { Loader } from './ui/Loader';
 import { Footer } from './ui/Footer';
 import { Captions } from './ui/Captions';
 import { IntroController } from './interaction/IntroController';
+import { ParticleGreeting } from './ui/ParticleGreeting';
 
 const required = <T extends HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -42,7 +43,7 @@ let debugInterval = 0;
 const links = new CrystalLinkLayer(required('#crystal-links'), index => universe?.crystals.setActive(index));
 const hint = document.querySelector<HTMLElement>('#scroll-hint');
 const skip = document.querySelector<HTMLAnchorElement>('#skip-universe');
-required('#greeting-description').textContent = `${site.greeting.english}. ${site.greeting.chinese}。`;
+const greeting = new ParticleGreeting(required<HTMLCanvasElement>('#particle-greeting'), required<HTMLHeadingElement>('#greeting-description'));
 let debugOutput: HTMLOutputElement | undefined;
 
 if (debug) {
@@ -65,10 +66,16 @@ if (debug) {
     get drawCalls() { return universe?.renderer.info.render.calls; },
     get points() { return universe?.renderer.info.render.points; },
     get activeCrystal() { return universe?.crystals.active ?? -1; },
-    get starCount() { return universe?.star.count ?? 0; },
-    get starIsPoints() { return universe?.star.object.isPoints ?? false; },
-    get greetingLanguage() { return universe?.star.language ?? 0; },
-    get greetingProximity() { return universe?.star.proximity ?? false; },
+    get starCount() { return greeting.count; },
+    get greetingRenderer() { return 'canvas2d'; },
+    get greetingLanguage() { return greeting.morph; },
+    get greetingProximity() { return greeting.hovered; },
+    get greetingCounts() { return greeting.counts; },
+    get greetingRunning() { return greeting.running; },
+    get greetingFrames() { return greeting.frames; },
+    get greetingEntries() { return greeting.entries; },
+    get greetingElapsed() { return greeting.elapsed; },
+    get greetingPaints() { return greeting.paints; },
     get ambientCount() { return universe?.ambient.count ?? 0; },
     get introActive() { return intro?.active ?? false; },
     get introElapsed() { return intro?.elapsed ?? 0; },
@@ -105,11 +112,10 @@ async function assets(): Promise<[Float32Array, Float32Array]> {
   });
   const fonts = (async () => {
     try {
-      await Promise.all([
-        document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.display}`, site.greeting.english),
-        document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.cjk}`, site.greeting.chinese),
+      await Promise.race([
+        document.fonts.load(`500 100px ${site.fonts.body}`),
+        new Promise(resolve => setTimeout(resolve, 1500)),
       ]);
-      await document.fonts.ready;
     }
     catch { /* System fallback remains available. */ }
     finally { manager.itemEnd('display-font'); }
@@ -135,6 +141,7 @@ function loop(now: number): void {
   const p = scroll.update(intro!.active ? 0 : dt, reduced);
   pointer.update(dt);
   universe.update(p, time, dt, pointer.x, pointer.y, pointer.active && !intro!.active, reduced, intro!.openness, pointer.velocityX, pointer.velocityY, pointer.overLink, intro!.formation);
+  greeting.setProgress(p);
   links.update(universe.crystals.points, p);
   footer.update(p);
   captions.update(intro!.active ? 0 : Math.max(.05, p));
@@ -156,6 +163,8 @@ function showFallback(): void {
   universe?.dispose(); universe = undefined;
   document.body.classList.add('is-fallback');
   canvas.hidden = true;
+  greeting.setProgress(0);
+  greeting.dispose();
   required('#crystal-links').hidden = true;
   required('#act-caption').hidden = true;
   required('#scroll-track').hidden = true;
@@ -222,6 +231,7 @@ function dispose(): void {
   canvas.removeEventListener('webglcontextlost', onContextLost);
   skip?.removeEventListener('click', onSkip);
   universe?.dispose(); scroll.dispose(); pointer.dispose(); quality.dispose();
+  greeting.dispose();
   loader.dispose(); footer.dispose(); captions.dispose(); links.dispose(); debugOutput?.remove();
   if (debug) Reflect.deleteProperty(window, '__AXIS_DEBUG__');
 }

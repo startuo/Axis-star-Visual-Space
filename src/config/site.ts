@@ -6,8 +6,8 @@ export const site = {
   description: 'Personal Universe',
   copyright: '© 2026 AXIS-STAR',
   fonts: {
-    display: '"Space Grotesk", "Axis Greeting CJK", sans-serif',
-    cjk: '"Axis Greeting CJK"',
+    greeting: "'Amiri', 'LXGW WenKai TC', 'KaiTi', Georgia, serif",
+    display: '"Space Grotesk", sans-serif',
     body: '"Space Grotesk", sans-serif',
     label: '"Space Grotesk", sans-serif',
     ui: '"Space Grotesk", sans-serif',
