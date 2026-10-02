@@ -38,8 +38,8 @@ try {
   await page.screenshot({ path: `${output}/black-hole-earth.png` });
   await seek(page, .35);
   await page.waitForTimeout(500);
-  const hero = await page.evaluate(() => ({strength:window.__AXIS_DEBUG__.pointerStrength,renderer:window.__AXIS_DEBUG__.greetingRenderer,count:window.__AXIS_DEBUG__.starCount}));
-  check(hero.renderer === 'canvas2d' && hero.count > 0, 'Greeting must use Canvas 2D');
+  const hero = await page.evaluate(() => ({strength:window.__AXIS_DEBUG__.pointerStrength,isPoints:window.__AXIS_DEBUG__.starIsPoints,count:window.__AXIS_DEBUG__.starCount}));
+  check(hero.isPoints && hero.count > 0, 'STAR must be a true particle draw call');
   check(hero.strength > 0 && hero.strength < earthStrength * .9, 'Black hole should be attenuated in STAR hero');
   await seek(page, .515);
   await page.waitForFunction(() => window.__AXIS_DEBUG__.pointerStrength > .8);

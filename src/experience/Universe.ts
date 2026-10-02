@@ -7,6 +7,7 @@ import { CrystalConstellation } from './CrystalConstellation';
 import { GlassReveal } from './GlassReveal';
 import { ParticleUniverse } from './particles/ParticleUniverse';
 import { Earth } from './earth/Earth';
+import { StarTitle } from './star/StarTitle';
 import { GpuTimer } from '../performance/GpuTimer';
 import { AmbientStars } from './AmbientStars';
 
@@ -16,6 +17,7 @@ export class Universe {
   readonly crystals = new CrystalConstellation();
   readonly particles: ParticleUniverse;
   readonly earth: Earth;
+  readonly star: StarTitle;
   readonly ambient: AmbientStars;
   private readonly glass = new GlassReveal();
   private readonly environment;
@@ -33,6 +35,7 @@ export class Universe {
     this.particles.setCrystalMatrices(this.crystals.meshes.map(mesh => mesh.matrixWorld));
     this.scene.add(this.particles.object, this.crystals.object);
     this.earth = new Earth(this.scene);
+    this.star = new StarTitle(this.scene);
     this.ambient = new AmbientStars(this.scene);
     if (debug) this.gpu = new GpuTimer(renderer.getContext() as WebGL2RenderingContext);
     const environmentScene = new RoomEnvironment();
@@ -57,6 +60,7 @@ export class Universe {
     this.rig.resize();
     this.glass.resize(innerWidth, innerHeight, Math.min(q.dpr, 1.25));
     this.particles.setCount(q.count);
+    this.star.setCount(q.count);
   }
 
   update(progress: number, time: number, dt: number, x: number, y: number, pointerActive: boolean, reduced: boolean, openness: number, velocityX = 0, velocityY = 0, overLink = false, formation = 1): void {
@@ -86,6 +90,10 @@ export class Universe {
     this.particles.setPointer(this.pointerPosition, this.pointerStrength, this.pointerRadius, this.pointerVelocity);
     this.particles.setActiveCrystal(this.crystals.active);
     this.earth.update(progress, time, reduced, mobile, formation);
+    this.star.update(progress, time, reduced, mobile);
+    this.star.setShimmer(q.shimmer);
+    this.star.interact(x, y, pointerActive && !overLink, this.rig.camera, dt, reduced, mobile);
+    this.star.setPointer(this.pointerPosition, this.pointerStrength * .8, this.pointerRadius, this.pointerVelocity);
     this.ambient.update(time, reduced, mobile, q.dpr, q.count, q.shimmer, smooth(...timeline.footer, progress), this.pointerPosition, this.pointerStrength, this.pointerVelocity);
     this.particles.setHover(this.crystals.hoverPosition, this.crystals.active >= 0 ? .06 : 0);
     const open = reduced ? 1 : openness;
@@ -95,7 +103,7 @@ export class Universe {
   }
 
   dispose(): void {
-    this.particles.dispose(); this.earth.dispose(); this.ambient.dispose();
+    this.particles.dispose(); this.earth.dispose(); this.star.dispose(); this.ambient.dispose();
     this.crystals.dispose(); this.glass.dispose(); this.environment.dispose();
     this.gpu?.dispose();
     this.scene.clear(); this.renderer.dispose();

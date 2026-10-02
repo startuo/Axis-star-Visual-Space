@@ -108,7 +108,6 @@ try {
         };
         const cadence = stats(intervals);
         resolve({ cadence: { ...cadence, fps:+(1000/cadence.meanMs).toFixed(1) }, cpuFrameSubmit: stats(metrics.cpu),
-          measurementScope: 'Cadence observes the combined page. CPU submission wraps the primary WebGL loop; GPU queries cover WebGL only. Separate Canvas 2D callbacks/raster work are not isolated by those CPU/GPU timings.',
           gpuSupported: baseline ? metrics.gpuSupported : debug.gpuSupported, gpu:stats(baseline ? metrics.gpu : debugGpu),
           backend:metrics.backend, debug:JSON.parse(JSON.stringify(debug)),
           gpuNote:(baseline ? metrics.gpuSupported : debug.gpuSupported) ? 'GPU TIME_ELAPSED query; asynchronous samples, no CPU substitution.' : 'EXT_disjoint_timer_query_webgl2 unavailable in this browser; GPU time unknown.' });
