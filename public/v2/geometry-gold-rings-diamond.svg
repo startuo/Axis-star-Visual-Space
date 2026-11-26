@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" fill="none" color="#c6a15b" role="img" aria-label="Golden geometric rings and diamond">
+  <g stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke">
+    <circle cx="600" cy="600" r="420" opacity="0.88"/>
+    <circle cx="600" cy="600" r="316" opacity="0.48"/>
+    <circle cx="600" cy="600" r="202" opacity="0.34"/>
+    <path d="M600 132V1068" opacity="0.26"/>
+    <path d="M132 600H1068" opacity="0.26"/>
+    <path d="M600 208L992 600L600 992L208 600Z" opacity="0.7"/>
+    <path d="M600 318L882 600L600 882L318 600Z" opacity="0.42"/>
+    <path d="M600 76L1124 600L600 1124L76 600Z" opacity="0.22"/>
+    <path d="M304 304L896 896" opacity="0.18"/>
+    <path d="M896 304L304 896" opacity="0.18"/>
+  </g>
+</svg>

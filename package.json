@@ -1,28 +1,35 @@
 {
   "name": "axis-star-personal-universe",
   "private": true,
-  "version": "1.2.0",
+  "version": "2.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "generate": "tsx scripts/generate-logo-targets.ts && tsx scripts/generate-earth-targets.ts",
-    "build": "npm run generate && tsc --noEmit && vite build",
+    "prepare:fonts": "node scripts/prepare-v2-fonts.mjs",
+    "prepare:assets": "node scripts/prepare-v2-assets.mjs",
+    "prepare:v21": "node scripts/prepare-v21-assets.mjs",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "check": "tsc --noEmit",
-    "test:browser": "node scripts/qa.mjs && node scripts/qa-interactions.mjs && node scripts/qa-v1.2.mjs",
-    "test:fonts-pointer": "node scripts/qa-fonts-pointer.mjs",
-    "test:performance": "node scripts/qa-performance.mjs"
+    "test:v2": "node scripts/qa-v2.mjs"
   },
   "dependencies": {
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.28",
+    "postprocessing": "^6.39.6",
     "three": "^0.180.0"
   },
   "devDependencies": {
-    "@types/three": "^0.180.0",
-    "@types/node": "^22.0.0",
-    "typescript": "~5.9.2",
-    "vite": "^7.1.7",
-    "tsx": "^4.20.0",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@napi-rs/canvas": "^0.1.80",
-    "playwright": "^1.55.0"
+    "@types/node": "^22.0.0",
+    "@types/three": "^0.180.0",
+    "meshoptimizer": "^1.3.0",
+    "playwright": "^1.55.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.7"
   }
 }

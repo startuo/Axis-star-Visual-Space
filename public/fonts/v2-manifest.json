@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-11-26T08:03:21.666Z",
+  "fonts": [
+    {
+      "filename": "cormorant-400.woff2",
+      "bytes": 14672,
+      "source": "https://fonts.gstatic.com/l/font?kit=co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_v86GnbcCfIZCNiCdJnapSB5NfKOycAZmMTvhZ3dKMnOBDNzKpq_yC2TyB7GS7HM-vFzigUgYQnOVqzQEaMGbzV9asPpEqN4B-9w-KxLH6vJdIhES2wwltGWngG5sWaGcxdq99yKbEQJ-TnsU7sD1n_Objne6FrseW2bvacsRnP9G_2rcphKnjZyGTM98g&skey=a863d1376a24bd7a&v=v21",
+      "familySpec": "Cormorant Garamond:wght@400"
+    },
+    {
+      "filename": "cormorant-500.woff2",
+      "bytes": 15008,
+      "source": "https://fonts.gstatic.com/l/font?kit=co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06GnbcCfIZCNiCdJnapSB5NfKOycAZmMTvhZ3dKMnOBDNzKpq_yC2TyB7GS7HM-vFzigUgYQnOVqzQEaMGbzV9asPpEqN4B-9w-KxLH6vJdIhES2wwltGWngG5sWaGcxdq99yKbEQJ-TnsU7sD1n_Objne6FrseW2bvacsRnP9G_2rcphKnjZyGTM98g&skey=a863d1376a24bd7a&v=v21",
+      "familySpec": "Cormorant Garamond:wght@500"
+    },
+    {
+      "filename": "cormorant-italic-400.woff2",
+      "bytes": 15940,
+      "source": "https://fonts.gstatic.com/l/font?kit=co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd58jDOisG_KNqAcp_Ypy53N_CIz8Ibhtrth5vbKsvACjFxLJy9ylPtyhzATbPO9P9xiAMmYwvQSK7SF6UEbTtzaMHvFKF6OdFy-qpNHanHeopGTWoylM-InAO_t2SEfRlo9dqMbvve-SDsUrsF11_OThjpmTj_Dw-Px8U0PRHkZZ-3Mvpo2lRSbFcijvdq&skey=e666f2218a05acfc&v=v21",
+      "familySpec": "Cormorant Garamond:ital,wght@1,400"
+    },
+    {
+      "filename": "jetbrains-mono-400.woff2",
+      "bytes": 17948,
+      "source": "https://fonts.gstatic.com/l/font?kit=tDbY2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKxjOEEWuIe6pCjlRHipBz7W7A8ItcGvJvuXWVDpdCIHxLWccTUheLbTUaFnD5-d_Kj9y-h0Qac6mRREqvc7srrF_vzQD2TIJXVV4stuAqHtk8qh6j9v_k3HOEA_f447uw4eLmhwO7wDHQmKCU-SPMeDXlorNdUIflGQJqt1kl6OPEAL4BhLmeo1OuhE&skey=48ad01c60053c2ae&v=v24",
+      "familySpec": "JetBrains Mono:wght@400"
+    },
+    {
+      "filename": "noto-serif-sc-site.woff2",
+      "bytes": 45596,
+      "source": "https://fonts.gstatic.com/l/font?kit=H4cyBXePl9DZ0Xe7gG9cyOj7uK2-n-D2rd4FY7SCqyWq60fslq0Bpf5KZONMMV8Mhw3gRurDqdaZDWeHn7n9mnmpVKt15hAiP1rPDkvfuOnba4B4UcQ79ww_uZ3f4hR8HZWC0-wU3gfh-ca--mCW9alXgZ6cKdIvC1OXEGxbIvt5uW4dXn4PGHIB57GAssEco1rgDCgt7nDrGm-mlglbN9RKsHuyo9xv_gnvCKt5Taf-5oDw3fre8GMObviowlXzpgN9CWP8fWwT8YpPxGV99gshlpx5a5ZCAOCeRcXVAY8FKXNIL2lHRHyfoZK8YQWGgUUtrAoAz4I4zYPpt-ZzBaWPGSOiPBhHHatfC1K4OA0INEVoaK-xkMvRZgFw6dALR7nUKG-m_RsjZXDvzm-ANRZGWV6QYMxtHwcn7kza_3TIs3Ep-0P6nRlahHQT1kfONkyad97pkMFsJ9WrJ8eRytWGVu8EbVfHCwi1hfouMcAOZZ1eR6CeZvvin3-NrflmsPBBrXCpwfrOyZrPvc1OlIgjUDibp1jsJoU6-xqDsR1vT3VtZA-sYYPtm_Y5XyQ5JezeumzIh42qsNIrk_BGCTO6-fpADm_s__M3jTgLLLA0D6Qm08DFOLmU48ZYFrbdVCFJiHVXgjOLh6i1Kw9rmwq5ksjcj7yFNuSVq7270X-xqdmNvtoUJqUJdYip7WIZLzWSF2bWqrLqAn4Ykg0hLTpE8fRO5clwVYyR8Y7VAxuhy7jntNJ8acelhirokFvgBkz5tF9wHtqaURfBD0jNinrp91AwpJCRsrUScdDghL70ZsE5KY4tcguKpG84VXfzNudTlBUsq9QtINHiVceYMSaRuAKCYA7UhLT0r6YUvNSDDCmpGS7-0kcD-b5gwe277LY0DH6FVXcowrhx032nFYqohMEA5-EXRVtQZ2K7sQWbSl1yIKTDtMrQLXIx2yiGDgyrA1O0g7H_1cBnHQJ5yYYtSysRpPoAjNxz-gozR3gp&skey=37fe335b8fd815cc&v=v36",
+      "familySpec": "Noto Serif SC:wght@400"
+    }
+  ]
+}

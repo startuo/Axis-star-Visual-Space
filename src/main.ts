@@ -1,242 +1,477 @@
-import './styles/global.css';
-import { LoadingManager, type BufferAttribute } from 'three';
+import './styles/v2.css';
+import { LoadingManager, TextureLoader, type BufferGeometry, type Mesh, type Texture } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { site } from './config/site';
+import { galleryItems } from './config/gallery';
 import { QualityManager } from './config/quality';
-import { actAt, actStops } from './config/timeline';
+import { chapterAt, debugStops } from './config/timeline';
 import { createRenderer } from './experience/Renderer';
-import { Universe } from './experience/Universe';
-import { ScrollController } from './interaction/ScrollController';
-import { PointerController } from './interaction/PointerController';
-import { CrystalLinkLayer } from './interaction/CrystalLinkLayer';
+import { Stage, type StageAssets } from './scene/Stage';
+import { ScrollDirector } from './director/ScrollDirector';
+import { PointerController, type CursorMode } from './interaction/PointerController';
+import { AmbientAudio } from './audio/AmbientAudio';
 import { Loader } from './ui/Loader';
+import { ChapterHud } from './ui/ChapterHud';
+import { GalleryOverlay } from './ui/GalleryOverlay';
 import { Footer } from './ui/Footer';
-import { Captions } from './ui/Captions';
-import { IntroController } from './interaction/IntroController';
+import { CustomCursor } from './ui/CustomCursor';
 
 const required = <T extends HTMLElement>(selector: string): T => {
-  const element = document.querySelector<T>(selector);
-  if (!element) throw new Error(`Missing ${selector}`);
-  return element;
+  const el = document.querySelector<T>(selector);
+  if (!el) throw new Error(`Missing required element ${selector}`);
+  return el;
 };
+
 const params = new URLSearchParams(location.search);
 const debug = params.get('debug') === '1';
-const stage = required('#stage');
-const canvas = required<HTMLCanvasElement>('#universe');
-const loader = new Loader(required('#loader'));
-const footer = new Footer(required('#footer-scene'));
-const captions = new Captions(required('#act-caption'));
-const scroll = new ScrollController();
-const pointer = new PointerController();
+
 const quality = new QualityManager();
-const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let reduced = motionQuery.matches;
-let universe: Universe | undefined;
-let frame = 0;
-let disposed = false;
-let ready = false;
-let last = 0;
-let time = 0;
-let intro: IntroController | undefined;
-let fps = 60;
-let debugInterval = 0;
-let greetingFonts: Promise<boolean> = Promise.resolve(false);
-let fontReadyAtSampling = false;
-const links = new CrystalLinkLayer(required('#crystal-links'), index => universe?.crystals.setActive(index));
+
+const canvas = required<HTMLCanvasElement>('#universe');
+const loader = new Loader(required('#loader'), debug || reduced);
 const hint = document.querySelector<HTMLElement>('#scroll-hint');
 const skip = document.querySelector<HTMLAnchorElement>('#skip-universe');
-required('#greeting-description').textContent = `${site.greeting.english}. ${site.greeting.chinese}。`;
-let debugOutput: HTMLOutputElement | undefined;
+const cursor = new CustomCursor(required('#cursor'));
+
+const scroll = new ScrollDirector(reduced);
+const pointer = new PointerController();
+const audio = new AmbientAudio();
+
+let stage: Stage | undefined;
+let rafId = 0;
+let disposed = false;
+let ready = false;
+let lastTime = 0;
+let elapsed = 0;
+let fps = 60;
+let debugTick = 0;
+let debugOut: HTMLOutputElement | undefined;
+let lastHoveredGallery = -1;
+
+// 开闸揭幕同步动画进度（0 -> 1 历时 1.65s；debug / reducedMotion 直接为 1）
+let revealStartedAt = -1;
+let revealProgress = debug || reduced ? 1 : 0;
+
+const openGallery = (index: number): void => {
+  if (!stage) return;
+  stage.focusGallery(index);
+  galleryOverlay.open(index);
+  scroll.setLocked(true);
+  audio.playChime(index + 1);
+};
+
+const closeGallery = (): void => {
+  if (!stage || !galleryOverlay.isOpen) return;
+  stage.focusGallery(-1);
+  galleryOverlay.close();
+  scroll.setLocked(false);
+};
+
+const galleryOverlay = new GalleryOverlay(
+  required('#gallery-overlay'),
+  (idx) => openGallery(idx),
+  () => closeGallery(),
+);
+
+const hud = new ChapterHud(
+  required<HTMLButtonElement>('#audio-toggle'),
+  required('#cinema-progress'),
+  required('#editorial-layer'),
+  (stop) => {
+    closeGallery();
+    scroll.seekTo(stop);
+  },
+  () => audio.toggle(),
+);
+
+const footer = new Footer(required('#footer-scene'), (index) => {
+  stage?.setHoveredLink(index);
+  if (index >= 0) audio.playChime(index);
+});
 
 if (debug) {
-  debugOutput = document.createElement('output');
-  debugOutput.id = 'debug';
-  debugOutput.setAttribute('aria-hidden', 'true');
-  Object.assign(debugOutput.style, { position: 'fixed', top: '16px', left: '16px', zIndex: '20', font: '11px/1.7 monospace', color: '#d1d1d1', whiteSpace: 'pre', pointerEvents: 'none' });
-  document.body.append(debugOutput);
-  Object.defineProperty(window, '__AXIS_DEBUG__', { configurable: true, value: {
-    get progress() { return scroll.renderProgress; },
-    get targetProgress() { return scroll.targetProgress; },
-    get act() { return actAt(scroll.renderProgress); },
-    get fps() { return fps; },
-    get tier() { return quality.settings.tier; },
-    get count() { return quality.settings.count; },
-    get dpr() { return quality.settings.dpr; },
-    get reducedMotion() { return reduced; },
-    get ready() { return ready; },
-    get memory() { return universe?.renderer.info.memory; },
-    get drawCalls() { return universe?.renderer.info.render.calls; },
-    get points() { return universe?.renderer.info.render.points; },
-    get activeCrystal() { return universe?.crystals.active ?? -1; },
-    get starCount() { return universe?.star.count ?? 0; },
-    get starIsPoints() { return universe?.star.object.isPoints ?? false; },
-    get greetingLanguage() { return universe?.star.language ?? 0; },
-    get greetingProximity() { return universe?.star.proximity ?? false; },
-    get glyphRevision() { return universe?.star.glyphRevision ?? 0; },
-    get glyphBufferVersions() { return universe ? [(universe.star.object.geometry.getAttribute('position') as BufferAttribute).version, (universe.star.object.geometry.getAttribute('aChinese') as BufferAttribute).version] : []; },
-    get ambientCount() { return universe?.ambient.count ?? 0; },
-    get introActive() { return intro?.active ?? false; },
-    get introElapsed() { return intro?.elapsed ?? 0; },
-    get earthFormation() { return intro?.formation ?? 1; },
-    get pointerStrength() { return universe?.pointerStrength ?? 0; },
-    get pointerRadius() { return universe?.pointerRadius ?? 0; },
-    get pointerVelocity() { return universe ? [universe.pointerVelocity.x, universe.pointerVelocity.y] : [0, 0]; },
-    get gpuSupported() { return universe?.gpu?.supported ?? false; },
-    get gpuMs() { return universe?.gpu?.latestMs ?? null; },
-    get gpuSamples() { return universe?.gpu?.samples ?? 0; },
-    get time() { return time; },
-  } });
+  debugOut = document.createElement('output');
+  debugOut.id = 'debug';
+  debugOut.setAttribute('aria-hidden', 'true');
+  Object.assign(debugOut.style, {
+    position: 'fixed',
+    bottom: '16px',
+    right: '16px',
+    zIndex: '95',
+    padding: '8px 10px',
+    background: 'rgba(10, 12, 18, 0.72)',
+    font: '11px/1.6 monospace',
+    color: '#dfb567',
+    whiteSpace: 'pre',
+    pointerEvents: 'none',
+  });
+  document.body.append(debugOut);
+  Object.defineProperty(window, '__AXIS_DEBUG__', {
+    configurable: true,
+    value: {
+      get progress() { return scroll.progress; },
+      get targetProgress() { return scroll.targetProgress; },
+      get chapter() { return chapterAt(scroll.progress); },
+      get fps() { return fps; },
+      get tier() { return quality.settings.tier; },
+      get count() { return quality.settings.particleCount; },
+      get dpr() { return quality.settings.dpr; },
+      get ready() { return ready; },
+      get reducedMotion() { return reduced; },
+      get galleryFocused() { return stage?.gallery.focusedIndex ?? -1; },
+      get pointerStrength() { return stage?.pointerStrength ?? 0; },
+      get revealProgress() { return revealProgress; },
+      get memory() { return stage?.renderer.info.memory; },
+      get drawCalls() { return stage?.renderer.info.render.calls; },
+      get gpuMs() { return stage?.gpu?.latestMs ?? null; },
+      get time() { return elapsed; },
+      seek(p: number) { closeGallery(); scroll.seekTo(p, true); },
+      openGallery(i: number) { openGallery(i); },
+      closeGallery() { closeGallery(); },
+    },
+  });
 }
 
-const manager = new LoadingManager();
-manager.onProgress = (_url, loaded, total) => loader.setProgress(loaded / total);
-async function assets(): Promise<[Float32Array, Float32Array]> {
-  const binaryUrls = ['/assets/logo-targets.bin', '/assets/earth-targets.bin'];
-  const imageUrls = [site.assets.primaryLogo, site.assets.wordmark];
-  const all = [...binaryUrls, ...imageUrls, 'display-font'];
-  all.forEach(url => manager.itemStart(url));
-  const binary = binaryUrls.map(async url => {
+async function loadAllAssets(): Promise<StageAssets> {
+  const manager = new LoadingManager();
+  manager.onProgress = (_url, loaded, total) => loader.setProgress(loaded / Math.max(1, total));
+  const texLoader = new TextureLoader(manager);
+  const gltfLoader = new GLTFLoader(manager);
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+  const loadTex = (url: string): Promise<Texture> =>
+    new Promise((resolve, reject) => {
+      texLoader.load(url, resolve, undefined, () => reject(new Error(`Failed texture ${url}`)));
+    });
+
+  const loadGlbGeo = (url: string): Promise<BufferGeometry> =>
+    new Promise((resolve, reject) => {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          let found: BufferGeometry | null = null;
+          gltf.scene.traverse((child) => {
+            if (!found && (child as Mesh).isMesh && (child as Mesh).geometry) {
+              found = (child as Mesh).geometry;
+            }
+          });
+          if (!found) reject(new Error(`No geometry found in ${url}`));
+          else resolve(found);
+        },
+        undefined,
+        () => reject(new Error(`Failed GLB ${url}`)),
+      );
+    });
+
+  const loadBin = async (url: string): Promise<Float32Array> => {
+    manager.itemStart(url);
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Could not load ${url}`);
-      const buffer = await response.arrayBuffer();
-      if (buffer.byteLength % 12 || buffer.byteLength < 12) throw new Error(`Invalid target data ${url}`);
-      return new Float32Array(buffer);
-    } finally { manager.itemEnd(url); }
-  });
-  const images = imageUrls.map(async url => {
-    try { const image = new Image(); image.src = url; await image.decode(); }
-    finally { manager.itemEnd(url); }
-  });
-  greetingFonts = (async () => {
-    try {
-      await Promise.all([
-        document.fonts.load(`${site.fonts.greetingWeight} 100px ${site.fonts.greeting}`, 'Hello, I am '),
-        document.fonts.load(`${site.fonts.greetingEmphasisWeight} 100px ${site.fonts.greeting}`, 'STAR'),
-        document.fonts.load(`400 100px ${site.fonts.cjk}`, site.greeting.chinese),
-      ]);
-      fontReadyAtSampling = true;
-      return true;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Failed binary ${url}`);
+      return new Float32Array(await res.arrayBuffer());
+    } finally {
+      manager.itemEnd(url);
     }
-    catch { return false; /* System fallback remains available. */ }
-  })();
-  const fonts = (async () => {
-    let timeout = 0;
+  };
+
+  const preloadImg = async (url: string): Promise<void> => {
+    manager.itemStart(url);
     try {
-      await Promise.race([greetingFonts, new Promise(resolve => { timeout = window.setTimeout(resolve, 1500); })]);
-    } finally { clearTimeout(timeout); manager.itemEnd('display-font'); }
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+    } finally {
+      manager.itemEnd(url);
+    }
+  };
+
+  const fontWait = (async () => {
+    manager.itemStart('fonts');
+    try {
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('400 48px "Cormorant Garamond"', 'AXIS STAR'),
+          document.fonts.load('italic 400 48px "Cormorant Garamond"', 'STAR Ignites'),
+          document.fonts.load('400 16px "JetBrains Mono"', 'AXIS 00'),
+          document.fonts.load('400 18px "Noto Serif SC"', '从古典艺术到宇宙星辰'),
+        ]),
+        new Promise((r) => window.setTimeout(r, 1500)),
+      ]);
+    } catch { /* fallback safe */ } finally {
+      manager.itemEnd('fonts');
+    }
   })();
-  const results = await Promise.all([...binary, ...images, fonts]);
-  return [results[0] as Float32Array, results[1] as Float32Array];
+
+  const [
+    paper,
+    baroqueCloud,
+    classicalPiranesi,
+    classicalLouvre,
+    classicalPantheon,
+    frescoVitruvian,
+    frescoCellarius,
+    davidGeometry,
+    davidNormal,
+    davidAo,
+    seraphGeometry,
+    seraphAlbedo,
+    seraphNormal,
+    seraphRoughness,
+    adamLeft,
+    adamRight,
+    davidParticles,
+    handsParticles,
+    galleryTextures,
+  ] = await Promise.all([
+    loadTex(site.assets.paper),
+    loadTex(site.assets.baroqueCloud),
+    loadTex(site.assets.classicalPiranesi),
+    loadTex(site.assets.classicalLouvre),
+    loadTex(site.assets.classicalPantheon),
+    loadTex(site.assets.frescoVitruvian),
+    loadTex(site.assets.frescoCellarius),
+    loadGlbGeo(site.assets.davidGlb),
+    loadTex(site.assets.davidNormal),
+    loadTex(site.assets.davidAo),
+    loadGlbGeo(site.assets.seraphGlb),
+    loadTex(site.assets.seraphAlbedo),
+    loadTex(site.assets.seraphNormal),
+    loadTex(site.assets.seraphRoughness),
+    loadTex(site.assets.adamLeft),
+    loadTex(site.assets.adamRight),
+    loadBin(site.assets.davidParticles),
+    loadBin(site.assets.handsParticles),
+    Promise.all(galleryItems.map((item) => loadTex(item.image))),
+    preloadImg(site.assets.wordmark),
+    preloadImg(site.assets.altLogo),
+    fontWait,
+  ]);
+
+  return {
+    temple: {
+      paper,
+      baroqueCloud,
+      classicalPiranesi,
+      classicalLouvre,
+      classicalPantheon,
+      frescoVitruvian,
+      frescoCellarius,
+    },
+    davidGeometry,
+    davidNormal,
+    davidAo,
+    seraphGeometry,
+    seraphAlbedo,
+    seraphNormal,
+    seraphRoughness,
+    adamLeft,
+    adamRight,
+    gallery: galleryTextures,
+    davidParticles,
+    handsParticles,
+  };
 }
 
-function loop(now: number): void {
-  if (disposed || document.hidden || !universe) return;
-  const rawDt = last ? (now - last) / 1000 : 1 / 60;
-  last = now;
-  const dt = Math.min(rawDt, .05);
-  time += dt;
-  intro!.update(dt, scroll.targetProgress > .001, reduced);
-  if (!ready) loader.updateIntro(intro!.elapsed);
-  if (!ready && !intro!.active) {
-    ready = true;
-    document.body.dataset.ready = 'true';
+function tick(now: number): void {
+  if (disposed || document.hidden || !stage) return;
+  const rawDt = lastTime ? (now - lastTime) / 1000 : 1 / 60;
+  lastTime = now;
+  const dt = Math.min(rawDt, 0.05);
+  elapsed += dt;
+
+  if (rawDt > 0 && rawDt < 0.25) fps += (1 / rawDt - fps) * 0.05;
+  if (quality.update(rawDt)) stage.resize();
+
+  if (revealStartedAt >= 0 && revealProgress < 1) {
+    revealProgress = Math.min(1, (now - revealStartedAt) / 1650);
   }
-  if (rawDt > 0 && rawDt < .25) fps += (1 / rawDt - fps) * .05;
-  if (quality.update(rawDt)) universe.resize();
-  const p = scroll.update(intro!.active ? 0 : dt, reduced);
+
+  const p = scroll.update(now, dt, reduced);
   pointer.update(dt);
-  universe.update(p, time, dt, pointer.x, pointer.y, pointer.active && !intro!.active, reduced, intro!.openness, pointer.velocityX, pointer.velocityY, pointer.overLink, intro!.formation);
-  links.update(universe.crystals.points, p);
+  audio.update(p, scroll.velocity);
+
+  stage.update(
+    p,
+    elapsed,
+    dt,
+    scroll.velocity,
+    pointer.x,
+    pointer.y,
+    pointer.velocityX,
+    pointer.velocityY,
+    pointer.active,
+    pointer.overInteractiveDom || galleryOverlay.isOpen,
+    reduced,
+    revealProgress,
+  );
+
+  const hoveredCard = stage.gallery.hoveredIndex;
+  if (hoveredCard !== lastHoveredGallery) {
+    lastHoveredGallery = hoveredCard;
+    if (hoveredCard >= 0) audio.playChime(hoveredCard);
+  }
+
+  const cursorMode: CursorMode = galleryOverlay.isOpen
+    ? (pointer.overInteractiveDom ? 'link' : 'default')
+    : hoveredCard >= 0
+      ? 'view'
+      : pointer.overInteractiveDom
+        ? 'link'
+        : 'default';
+  cursor.update(pointer.clientX, pointer.clientY, pointer.active && pointer.isFine, cursorMode, dt);
+  canvas.style.cursor = hoveredCard >= 0 ? 'pointer' : 'default';
+
+  hud.update(p, galleryOverlay.isOpen, revealProgress);
   footer.update(p);
-  captions.update(intro!.active ? 0 : Math.max(.05, p));
+
   if (hint) {
-    hint.style.opacity = ready && p < .035 ? String(1 - p / .035) : '0';
-    hint.style.visibility = ready && p < .035 ? 'visible' : 'hidden';
+    const showHint = ready && revealProgress > 0.72 && p < 0.04 && !galleryOverlay.isOpen;
+    hint.style.opacity = showHint ? String(Math.min(1, (1 - p / 0.04) * ((revealProgress - 0.72) / 0.28))) : '0';
+    hint.style.visibility = showHint ? 'visible' : 'hidden';
   }
-  debugInterval += dt;
-  if (debugOutput && debugInterval > .2) {
-    debugInterval = 0;
-    debugOutput.textContent = `ACT 0${actAt(p)}  ${p.toFixed(4)}\n${fps.toFixed(0)} fps · ${quality.settings.tier}\n${quality.settings.count.toLocaleString()} particles · DPR ${quality.settings.dpr}\n${pointer.x.toFixed(2)}, ${pointer.y.toFixed(2)}`;
+
+  debugTick += dt;
+  if (debugOut && debugTick > 0.2) {
+    debugTick = 0;
+    debugOut.textContent = `CH 0${chapterAt(p)}  p=${p.toFixed(4)}  v=${scroll.velocity.toFixed(2)}\n${fps.toFixed(0)} fps · ${quality.settings.tier} · DPR ${quality.settings.dpr}\n${quality.settings.particleCount.toLocaleString()} pts · calls ${stage.renderer.info.render.calls}`;
   }
-  frame = requestAnimationFrame(loop);
+
+  rafId = requestAnimationFrame(tick);
 }
 
 function showFallback(): void {
   ready = true;
-  cancelAnimationFrame(frame);
-  universe?.dispose(); universe = undefined;
-  document.body.classList.add('is-fallback');
-  canvas.hidden = true;
-  required('#crystal-links').hidden = true;
-  required('#act-caption').hidden = true;
-  required('#scroll-track').hidden = true;
-  if (hint) hint.hidden = true;
-  if (skip) skip.hidden = true;
+  revealProgress = 1;
+  cancelAnimationFrame(rafId);
+  stage?.dispose();
+  stage = undefined;
   footer.showFallback();
   void loader.complete();
 }
 
-const onResize = (): void => { quality.resize(); universe?.resize(); };
+const onCanvasClick = (event: MouseEvent): void => {
+  if (!stage || galleryOverlay.isOpen || pointer.overInteractiveDom) return;
+  const ndcX = (event.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+  const ndcY = 1 - (event.clientY / Math.max(1, window.innerHeight)) * 2;
+  const hit = stage.hitTestGallery(ndcX, ndcY);
+  if (hit >= 0) openGallery(hit);
+};
+
+const onKeyDown = (event: KeyboardEvent): void => {
+  if (event.key === 'Escape' && galleryOverlay.isOpen) {
+    closeGallery();
+    return;
+  }
+  if (galleryOverlay.isOpen && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+    const cur = stage?.gallery.focusedIndex ?? 0;
+    const delta = event.key === 'ArrowRight' ? 1 : -1;
+    openGallery((cur + delta + galleryItems.length) % galleryItems.length);
+    return;
+  }
+  if (debug && /^[1-9]$/.test(event.key) && !(event.target instanceof HTMLInputElement)) {
+    closeGallery();
+    const idx = Math.min(debugStops.length - 1, Number(event.key) - 1);
+    scroll.seekTo(debugStops[idx], true);
+  }
+};
+
+const onResize = (): void => {
+  quality.resize();
+  stage?.resize();
+};
+
 const onVisibility = (): void => {
-  cancelAnimationFrame(frame);
-  last = 0;
-  if (!document.hidden && universe && !disposed) frame = requestAnimationFrame(loop);
+  cancelAnimationFrame(rafId);
+  lastTime = 0;
+  audio.setPaused(document.hidden);
+  if (!document.hidden && stage && !disposed) rafId = requestAnimationFrame(tick);
 };
-const onMotion = (event: MediaQueryListEvent): void => { reduced = event.matches; };
-const onContextLost = (event: Event): void => { event.preventDefault(); showFallback(); };
-const onKey = (event: KeyboardEvent): void => {
-  if (debug && /^[1-5]$/.test(event.key) && !(event.target instanceof HTMLInputElement)) scroll.seek(actStops[Number(event.key) - 1]);
+
+const onMotionChange = (event: MediaQueryListEvent): void => {
+  reduced = event.matches;
+  if (reduced) revealProgress = 1;
 };
+
+const onContextLost = (event: Event): void => {
+  event.preventDefault();
+  showFallback();
+};
+
 const onSkip = (event: Event): void => {
   event.preventDefault();
-  scroll.seek(1);
-  const focusFooter = (): void => {
-    if (disposed) return;
-    if (scroll.renderProgress < .97) { requestAnimationFrame(focusFooter); return; }
+  closeGallery();
+  scroll.seekTo(1, true);
+  window.setTimeout(() => {
     required('#footer-scene').querySelector<HTMLAnchorElement>('a')?.focus({ preventScroll: true });
-  };
-  requestAnimationFrame(focusFooter);
+  }, 60);
 };
+
+canvas.addEventListener('click', onCanvasClick);
 window.addEventListener('resize', onResize, { passive: true });
-window.addEventListener('keydown', onKey);
+window.addEventListener('keydown', onKeyDown);
 document.addEventListener('visibilitychange', onVisibility);
-motionQuery.addEventListener('change', onMotion);
+motionQuery.addEventListener('change', onMotionChange);
 canvas.addEventListener('webglcontextlost', onContextLost);
 skip?.addEventListener('click', onSkip);
 
 async function start(): Promise<void> {
-  if (params.get('fallback') === '1') { showFallback(); return; }
+  if (params.get('fallback') === '1') {
+    showFallback();
+    return;
+  }
   let renderer: ReturnType<typeof createRenderer> | undefined;
   try {
     renderer = createRenderer(canvas, quality.settings.dpr);
-    const [logo, earth] = await assets();
-    if (disposed) { renderer.dispose(); return; }
-    universe = new Universe(renderer, quality, logo, earth, debug);
-    if (!fontReadyAtSampling) void greetingFonts.then(loaded => {
-      if (loaded && !disposed && universe) universe.star.resampleGlyphs();
+    const loaded = await loadAllAssets();
+    if (disposed) {
+      renderer.dispose();
+      return;
+    }
+    stage = new Stage(renderer, quality, loaded, debug);
+    ready = true;
+    document.body.dataset.ready = 'true';
+    rafId = requestAnimationFrame(tick);
+    await loader.complete(() => {
+      if (debug || reduced) {
+        revealProgress = 1;
+      } else {
+        revealStartedAt = performance.now();
+        revealProgress = 0;
+      }
     });
-    intro = new IntroController(reduced || scroll.targetProgress > .001);
-    loader.beginIntro();
-    frame = requestAnimationFrame(loop);
   } catch (error) {
     renderer?.dispose();
-    console.warn('AXIS-STAR is using its accessible fallback.', error);
+    console.warn('AXIS-STAR V2.2 switching to accessible fallback.', error);
     showFallback();
   }
 }
+
 void start();
 
 function dispose(): void {
   disposed = true;
-  cancelAnimationFrame(frame);
+  cancelAnimationFrame(rafId);
+  canvas.removeEventListener('click', onCanvasClick);
   window.removeEventListener('resize', onResize);
-  window.removeEventListener('keydown', onKey);
+  window.removeEventListener('keydown', onKeyDown);
   document.removeEventListener('visibilitychange', onVisibility);
-  motionQuery.removeEventListener('change', onMotion);
+  motionQuery.removeEventListener('change', onMotionChange);
   canvas.removeEventListener('webglcontextlost', onContextLost);
   skip?.removeEventListener('click', onSkip);
-  universe?.dispose(); scroll.dispose(); pointer.dispose(); quality.dispose();
-  loader.dispose(); footer.dispose(); captions.dispose(); links.dispose(); debugOutput?.remove();
-  if (debug) Reflect.deleteProperty(window, '__AXIS_DEBUG__');
+  stage?.dispose();
+  scroll.dispose();
+  pointer.dispose();
+  quality.dispose();
+  audio.dispose();
+  loader.dispose();
+  hud.dispose();
+  galleryOverlay.dispose();
+  footer.dispose();
+  cursor.dispose();
+  debugOut?.remove();
 }
+
 if (import.meta.hot) import.meta.hot.dispose(dispose);

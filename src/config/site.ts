@@ -1,61 +1,104 @@
-/** Approved font roles. Self-hosted subsets and upstream weights: public/fonts/README.md. */
+export type EditorialLayout = 'hero-bottom' | 'left-minimal' | 'bottom-center' | 'none';
+
 export const site = {
   brand: 'AXIS-STAR',
+  shortBrand: 'AXIS',
   personalName: 'STAR',
-  greeting: { english: 'Hello, I am STAR', chinese: '你好，我是 STAR' },
-  description: 'Personal Universe',
+  subtitle: 'FROM CLASSICAL FORM TO COSMIC EXECUTION',
+  subtitleZh: '从古典艺术到宇宙星辰，从思考到实现',
   copyright: '© 2026 AXIS-STAR',
-  fonts: {
-    display: '"LXGW WenKai TC", "PingFang SC", "MiSans", serif',
-    cjk: '"LXGW WenKai TC"',
-    greeting: '"Amiri", "LXGW WenKai TC", "KaiTi", Georgia, serif',
-    body: '"PingFang SC", "MiSans", "Inter", sans-serif',
-    label: '"PingFang SC", "MiSans", "Inter", sans-serif',
-    ui: '"PingFang SC", "MiSans", "Inter", sans-serif',
-    code: 'ui-monospace, "SFMono-Regular", Consolas, monospace',
-    // Upstream WenKai TC has 300/400/700. CSS 500 matches its real 400 face;
-    // font-synthesis:none prevents a fabricated medium/bold face.
-    displayWeight: 500,
-    greetingWeight: 400,
-    greetingEmphasisWeight: 700,
-    temporary: false,
-  },
-  profile: {
-    // Editable placeholder only. Not displayed as a claim about STAR.
-    introduction: '[Replace with STAR’s personal introduction.]',
-    introductionIsPlaceholder: true,
-  },
-  captions: [
-    { id: 'earth', title: 'A POINT OF DEPARTURE', text: 'STAR’s personal universe starts here.' },
-    { id: 'star', title: 'STAR', text: 'Glad you’re here.' },
-    { id: 'galaxy', title: 'TWO PLACES TO EXPLORE', text: 'Overseas Blog. China Blog.' },
-    { id: 'axis', title: 'FIND STAR', text: 'Two blogs, one project, four social links.' },
-    { id: 'signature', title: 'AXIS-STAR', text: 'Personal Universe · 2026' },
+  chapters: [
+    {
+      id: 'origin',
+      index: '01',
+      label: 'ORIGIN',
+      stop: 0.03,
+      headlineTop: 'AXIS',
+      headlineItalic: '',
+      cnTitle: '从古典艺术到宇宙星辰',
+      layout: 'hero-bottom' as EditorialLayout,
+    },
+    {
+      id: 'david',
+      index: '02',
+      label: 'DAVID',
+      stop: 0.34,
+      headlineTop: 'I am',
+      headlineItalic: 'STAR',
+      cnTitle: '思考与实现之间的一条轴心',
+      layout: 'left-minimal' as EditorialLayout,
+    },
+    {
+      id: 'eclipse',
+      index: '03',
+      label: 'ECLIPSE',
+      stop: 0.515,
+      headlineTop: 'Where Thought',
+      headlineItalic: 'Ignites',
+      cnTitle: '一毫米之间的创世跃迁',
+      layout: 'bottom-center' as EditorialLayout,
+    },
+    {
+      id: 'archive',
+      index: '04',
+      label: 'ARCHIVE',
+      stop: 0.72,
+      headlineTop: '',
+      headlineItalic: '',
+      cnTitle: '',
+      layout: 'none' as EditorialLayout,
+    },
+    {
+      id: 'connect',
+      index: '05',
+      label: 'CONNECT',
+      stop: 1.0,
+      headlineTop: '',
+      headlineItalic: '',
+      cnTitle: '',
+      layout: 'none' as EditorialLayout,
+    },
+  ],
+  nav: [
+    { id: 'origin', index: '01', label: 'ORIGIN', stop: 0.03 },
+    { id: 'david', index: '02', label: 'DAVID', stop: 0.34 },
+    { id: 'eclipse', index: '03', label: 'ECLIPSE', stop: 0.515 },
+    { id: 'archive', index: '04', label: 'ARCHIVE', stop: 0.72 },
+    { id: 'connect', index: '05', label: 'CONNECT', stop: 1.0 },
   ],
   assets: {
     primaryLogo: '/assets/axis-primary.png',
     altLogo: '/assets/axis-alt.png',
     wordmark: '/assets/axis-wordmark.png',
+    paper: '/v2/paper-microtexture.webp',
+    baroqueCloud: '/v2/baroque-cloud-main.webp',
+    classicalPiranesi: '/v2/classical-piranesi.webp',
+    classicalLouvre: '/v2/classical-louvre.webp',
+    classicalPantheon: '/v2/classical-pantheon.webp',
+    frescoVitruvian: '/v2/renaissance-vitruvian.webp',
+    frescoCellarius: '/v2/renaissance-cellarius.webp',
+    davidGlb: '/v2/models/david.glb',
+    davidNormal: '/v2/models/david-normal.webp',
+    davidAo: '/v2/models/david-ao.webp',
+    seraphGlb: '/v2/models/seraph.glb',
+    seraphAlbedo: '/v2/models/seraph-albedo.webp',
+    seraphNormal: '/v2/models/seraph-normal.webp',
+    seraphRoughness: '/v2/models/seraph-roughness.webp',
+    adamLeft: '/v2/adam-left.webp',
+    adamRight: '/v2/adam-right.webp',
+    davidParticles: '/v2/david-particles.bin',
+    handsParticles: '/v2/hands-particles.bin',
   },
+  // 严格保留原有 7 个真实外链 URL，一字不改
   links: [
-    { id: 'x', label: 'X', url: 'https://x.com/star_xiao7920', kind: 'social' },
-    { id: 'github', label: 'GitHub', url: 'https://github.com/startuo', kind: 'social' },
-    { id: 'douyin', label: 'Douyin', url: 'https://v.douyin.com/URQkOW6a_d0/', kind: 'social' },
-    { id: 'discord', label: 'Discord', url: 'https://discord.gg/PtujUDxq', kind: 'social' },
-    { id: 'blog-1', label: 'OVERSEAS BLOG', url: 'https://axis.1669338073.workers.dev/', kind: 'blog' },
-    { id: 'blog-2', label: 'CHINA BLOG', url: 'https://5aefz0rpj-star-0vl490158.maozi.io/', kind: 'blog' },
-    { id: 'axis-lexis-menu', label: 'Axis lexis-menu', url: 'https://sxgcskgvj-axisguanwang-gjs9q0158.maozi.io/', kind: 'project' },
+    { id: 'blog-1', code: '01', label: 'OVERSEAS BLOG', zh: '海外博客', url: 'https://axis.1669338073.workers.dev/', kind: 'blog' },
+    { id: 'blog-2', code: '02', label: 'CHINA BLOG', zh: '国内博客', url: 'https://5aefz0rpj-star-0vl490158.maozi.io/', kind: 'blog' },
+    { id: 'axis-lexis-menu', code: '03', label: 'Axis lexis-menu', zh: '开源与工具', url: 'https://sxgcskgvj-axisguanwang-gjs9q0158.maozi.io/', kind: 'project' },
+    { id: 'x', code: '04', label: 'X', zh: '动态与思考', url: 'https://x.com/star_xiao7920', kind: 'social' },
+    { id: 'github', code: '05', label: 'GitHub', zh: '代码仓库', url: 'https://github.com/startuo', kind: 'social' },
+    { id: 'douyin', code: '06', label: 'Douyin', zh: '影像表达', url: 'https://v.douyin.com/URQkOW6a_d0/', kind: 'social' },
+    { id: 'discord', code: '07', label: 'Discord', zh: '社群连接', url: 'https://discord.gg/PtujUDxq', kind: 'social' },
   ],
 } as const;
 
 export type SiteLink = (typeof site.links)[number];
-
-export function configureTypography(): void {
-  document.documentElement.style.setProperty('--font-display', site.fonts.display);
-  document.documentElement.style.setProperty('--font-body', site.fonts.body);
-  document.documentElement.style.setProperty('--font-label', site.fonts.label);
-  document.documentElement.style.setProperty('--font-ui', site.fonts.ui);
-  document.documentElement.style.setProperty('--font-code', site.fonts.code);
-  document.documentElement.style.setProperty('--font-greeting', site.fonts.greeting);
-  document.documentElement.style.setProperty('--display-weight', String(site.fonts.displayWeight));
-}

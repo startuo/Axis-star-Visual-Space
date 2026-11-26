@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-11-26T01:43:07.023Z",
+  "items": [
+    {
+      "id": "01",
+      "file": "File:Winged_Victory_of_Samothrace_(2).jpg",
+      "title": "The Winged Form",
+      "credit": "Winged Victory of Samothrace · Louvre · Public Domain / CC",
+      "width": 960,
+      "height": 1200,
+      "bytes": 238644,
+      "source": "https://commons.wikimedia.org/wiki/File:Winged_Victory_of_Samothrace_(2).jpg"
+    },
+    {
+      "id": "02",
+      "file": "File:Pantheon_oculus.jpg",
+      "title": "The Oculus",
+      "credit": "Pantheon Dome Oculus, Rome · Wikimedia Commons",
+      "width": 960,
+      "height": 1200,
+      "bytes": 249608,
+      "source": "https://commons.wikimedia.org/wiki/File:Pantheon_oculus.jpg"
+    },
+    {
+      "id": "03",
+      "file": "File:Armillary_sphere,_1600.jpg",
+      "title": "The Armillary",
+      "credit": "Armillary Sphere (1600) · Wikimedia Commons",
+      "width": 960,
+      "height": 1200,
+      "bytes": 108230,
+      "source": "https://commons.wikimedia.org/wiki/File:Armillary_sphere,_1600.jpg"
+    },
+    {
+      "id": "04",
+      "file": "File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res.jpg",
+      "title": "Pillars of Creation",
+      "credit": "Eagle Nebula · NASA / ESA Hubble · Public Domain",
+      "width": 960,
+      "height": 1200,
+      "bytes": 175308,
+      "source": "https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res.jpg"
+    },
+    {
+      "id": "05",
+      "file": "File:NASA’s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg",
+      "title": "Cosmic Cliffs",
+      "credit": "Carina Nebula NGC 3324 · NASA / ESA / CSA / STScI · Public Domain",
+      "width": 960,
+      "height": 1200,
+      "bytes": 286734,
+      "source": "https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg"
+    },
+    {
+      "id": "06",
+      "file": "File:Webb's_First_Deep_Field.jpg",
+      "title": "Deep Field",
+      "credit": "SMACS 0723 · NASA / ESA / CSA / STScI · Public Domain",
+      "width": 960,
+      "height": 1200,
+      "bytes": 99514,
+      "source": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg"
+    }
+  ]
+}

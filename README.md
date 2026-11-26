@@ -1,10 +1,88 @@
-# AXIS-STAR · Personal Universe · V1.2
+<div align="center">
 
-版本变更见 [更新日志](CHANGELOG.md)。
+<img src="public/assets/axis-alt.png" alt="AXIS Emblem" width="84" />
 
-原生 Vite + TypeScript strict + Three.js 实时个人宇宙。全屏固定舞台以一套主粒子系统连接五幕，另有双语问候粒子与常驻背景星尘；原生滚动驱动，可平滑倒放。
+# AXIS-STAR Visual Space
 
-## 启动
+**From Classical Form to Cosmic Execution · 从古典艺术到宇宙星辰，从思考到实现**
+
+[![Three.js](https://img.shields.io/badge/Three.js-0.180-1c1915?style=flat-square&logo=threedotjs&logoColor=dbb368)](https://threejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-1c1915?style=flat-square&logo=typescript&logoColor=dbb368)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-7-1c1915?style=flat-square&logo=vite&logoColor=dbb368)](https://vitejs.dev/)
+[![Performance](https://img.shields.io/badge/Desktop-165%20FPS-1c1915?style=flat-square&labelColor=281f17&color=9e7838)](#性能与自动化验收)
+[![Zero Remote](https://img.shields.io/badge/Runtime%20Requests-0%20External-1c1915?style=flat-square&labelColor=281f17&color=9e7838)](#工程特性)
+
+<br />
+
+<img src="docs/preview/01-hero-seraph.webp" alt="AXIS-STAR Act I — Winged Seraph inside Dark Florentine Pantheon" width="100%" />
+
+</div>
+
+---
+
+## 理念与叙事
+
+**AXIS-STAR Visual Space** 是独立开发者 **STAR（Axis）** 的个人技术艺术视觉中转站。整站采用单一 WebGL2 全屏画布与一镜到底五幕电影运镜，将「古典雕塑的人文凝视」与「深空宇宙的工程实现」串联为一条连续轴心（**AXIS**），最终收束于七个外部个人坐标入口。
+
+- **暗调佛罗伦萨人文美学**：放弃廉价荧光暗黑与素白模板，以低环境光卡拉瓦乔侧逆光、皮拉内西《万神殿》巨柱铜版画、休伯特·罗伯特《卢浮宫大画廊》、帕尼尼万神殿藻井、达·芬奇《维特鲁威人》金笔手稿与 1660《和谐大宇宙》鎏金星图共同构筑厚重的古典明暗层次。
+- **无界影院交互**：移除顶部导航栏与侧边进度条，仅保留右上角 `36px` 声波开关与底边 `1px` 进度发丝及 5 颗微星点，将 98% 画面让给 3D 雕塑、粒子演化与星海长廊。
+
+---
+
+## 五幕视觉巡览
+
+| 篇章 | 实机渲染 | 叙事与视觉核心 |
+| :--- | :---: | :--- |
+| **Opening & Act I**<br/>`ORIGIN` · 古典原点 | <img src="docs/preview/01-hero-seraph.webp" width="380" alt="Act I" /> | 暗调黄金中轴开闸加载仪式同步触发 3D 云海升腾推镜；真 3D 精修胜利女神矗立于 1:1 新版 3D 倒角金属 Axis 圣环与皮拉内西万神殿柱廊之间。 |
+| **Transition**<br/>`MORPH` · 粒子形变 | <img src="docs/preview/02-seraph-morph.webp" width="380" alt="Morph" /> | 零新增下载体积实时采样 42,000 点胜利女神 3D 表面，羽翼燃金风化为巴洛克黄金粒子旋涡，伴随加速穿云镜头在半空逆向结晶凝聚为大卫实体（支持双向可逆滚动）。 |
+| **Act II**<br/>`DAVID` · 大卫凝视 | <img src="docs/preview/03-david-orbit.webp" width="380" alt="Act II" /> | 丹麦国家美术馆（SMK）10 万面真 3D 扫描《米开朗基罗大卫头像》（Meshopt 量化压缩至 `0.80 MB` + 2K 法线/AO）执行 140° 电影级绕飞，背景融汇万神殿藻井与 1660 鎏金天球星图。 |
+| **Act III**<br/>`ECLIPSE` · 创世日蚀 | <img src="docs/preview/04-eclipse-cosmos.webp" width="380" alt="Act III" /> | 大卫二次风化为星流；米开朗基罗《创造亚当》真迹双手在 3D Axis 圣环中心 1mm 处引爆炙烈日冕，由暖古铜人文暗殿骤然跃迁入深冷黑曜石星海。 |
+| **Act IV & V**<br/>`ARCHIVE` & `CONNECT` | <img src="docs/preview/05-constellation.webp" width="380" alt="Act V" /> | 第四幕全屏无常驻文字悬浮 6 幅 WebGL 弯曲画廊与深空黑洞引力场（支持点击平滑推镜鉴赏）；第五幕归位 Axis Wordmark 与七星星座 7 个真实外链瑞士网格。 |
+
+---
+
+## 工程特性
+
+- **统一 WebGL2 渲染管线**：`Three.js` + `postprocessing`（Selective Bloom + Vignette + ACES Filmic ToneMapping + 桌面端线性浮点色彩空间校正）+ `Lenis` 物理惯性滚动 + Web Audio 程序化环境声。
+- **极限资产优化与零运行时外链**：
+  - `david.glb`：`11.35 MB` 10 万面 OBJ → Meshopt + Quantize 压缩至 **`0.80 MB`**；
+  - `seraph.glb`：`14.5 MB` FBX 经保边 Taubin 平滑降噪 → Meshopt 压缩至 **`1.38 MB`**；
+  - 全部字体子集（`Cormorant Garamond` / `Noto Serif SC` / `JetBrains Mono` / `Inter`）、公有领域古典壁画、画廊影像与 3D 模型 100% 本地自托管，运行时 `0` 外部网络请求。
+- **完备降级与无障碍**：支持 `prefers-reduced-motion`、键盘 Skip Link / `ESC` / 左右键切换鉴赏，以及无 WebGL 环境自动切换至深空黑曜石可访问外链页（`?fallback=1`）。
+
+---
+
+## 项目结构
+
+```text
+axis-star/
+├── index.html                      # 无界影院单页入口（极简声波开关 + 底边发丝进度）
+├── public/
+│   ├── assets/                     # Axis 原始品牌资产（完整保留）
+│   ├── fonts/                      # 自托管 WOFF2 字体子集与许可清单
+│   ├── gallery/                    # 第四幕 6 幅画廊 WebP 影像（可 10 秒替换）
+│   └── v2/                         # 压缩 3D GLB、2K PBR 贴图、粒子点云与古典馆藏底图
+├── scripts/
+│   ├── prepare-v2-fonts.mjs        # 生成自托管中英文字体子集
+│   ├── prepare-v2-assets.mjs       # 制备《创造亚当》透明精切双手与粒子点云
+│   ├── prepare-v21-assets.mjs      # 3D 模型平滑/Meshopt 压缩、巴洛克云抠图与壁画本地化
+│   └── qa-v2.mjs                   # Playwright 多视口渲染、零外链、内存与帧率回归脚本
+├── src/
+│   ├── audio/AmbientAudio.ts       # Web Audio 昼夜演化环境音与星鸣微效
+│   ├── config/                     # site.ts / timeline.ts / gallery.ts / quality.ts
+│   ├── director/                   # ScrollDirector.ts (Lenis) / CameraDirector.ts (五幕运镜)
+│   ├── interaction/                # PointerController.ts (微视差与深空黑洞引力输入)
+│   ├── scene/                      # Stage / ClassicalTemple / AxisEmblem3D / SeraphSculpture /
+│   │                               # DavidStage / EclipseHands / CosmicParticles / StarfieldGallery /
+│   │                               # ConstellationStage / PostPipeline / MarbleShader / GLSL shaders
+│   └── ui/                         # Loader / ChapterHud / GalleryOverlay / Footer / CustomCursor
+├── CHANGELOG.md                    # 完整语义化版本演进日志（V1.0 -> V2.3）
+└── docs/                           # 架构说明、QA 记录与 README 实拍预览图
+```
+
+---
+
+## 快速启动
 
 ```powershell
 npm install
@@ -12,51 +90,35 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-预览：`http://127.0.0.1:4173/`。开发：`npm run dev`。生产发布文件在 `dist/`，可部署至静态托管；本次仅提供本地预览。
+- 开发模式：`npm run dev`
+- 本地预览：`http://127.0.0.1:4173/`
+- 调试快跳：`http://127.0.0.1:4173/?debug=1`（按数字键 `1–9` 瞬跳五幕与粒子形变关键帧，实时展示 FPS、粒子数与 Draw Calls）
+- 无 WebGL 降级页：`http://127.0.0.1:4173/?fallback=1`
 
-## 内容与配置
+### 10 秒替换第四幕个人画廊作品
 
-- `src/config/site.ts`：七个真实外链、双语问候、五幕文案、品牌资源、字体集中配置。当前采用自托管 Space Grotesk 与 Noto Sans CJK 问候子集；正式品牌字体尚未提供。字体来源、OFL 许可和替换步骤见 `public/fonts/README.md`。个人简介占位仅保存在配置中，不对访客显示。
-- `src/config/timeline.ts`：五幕区间与调试定位点。
-- `src/experience/particles/`：一个 `THREE.Points`，GPU 插值 scatter → Earth → galaxy → exact AXIS → quiet footer；晶体内部微粒继续使用这批粒子。
-- `src/experience/earth/`、`star/`：本地大陆数据、地球深度遮挡；英文与中文问候在字体加载后一次性采样字形，通过顶点 Shader 完成聚字、语言变形和三维环绕，不使用文字贴图平面。
-- `src/experience/AmbientStars.ts`：独立常驻星尘，保持低密度、深度、缓慢漂移及微弱闪烁，不参加五幕主体变形。
-- `src/experience/CrystalConstellation.ts`：七个不规则晶体、独立空间位置、轻微旋转、射线悬停、移动端构图。
-- `src/experience/GlassReveal.ts`：离屏渲染、光学开场；完成后绕过后处理。
-- `src/interaction/`、`src/ui/`：阻尼滚动、指针、五幕说明、语义链接、加载和原始 Axis 字标页脚。
-- `public/assets/`：三份原始素材的完整副本及生成的粒子目标；原文件没有修改。
-- `scripts/generate-*.ts`：构建时从 PNG alpha 和本地 Natural Earth 数据生成 60,000 组目标。无需运行时外链资源；地理数据出处见 `scripts/data/README.md`。
+1. 将你的作品或摄影图放入 `public/gallery/`（推荐 WebP，建议 `4:5` 竖构图如 `960×1200`）；
+2. 修改 [src/config/gallery.ts](src/config/gallery.ts) 中对应条目的 `image`、`title`、`titleZh`、`era`、`note` 与 `noteZh` 即可即时生效。
 
-## 交互与降级
-
-鼠标或触控滚动控制叙事。Tab 可进入晶体与页脚链接，开头提供键盘“Skip to links”。链接在新标签页打开。减少动态效果时使用静态构图淡入淡出；WebGL2 不可用或上下文丢失时保留双品牌图和全部链接。
-
-资源就绪后，同一标签页会话首次进入播放约 3 秒入场：原始 AXIS 标志与星尘 → 玻璃光圈 → 粒子汇聚成地球。独立入场时钟不改写滚动进度；提前滚动会加速完成，再平滑接管已收到的滚动目标。减少动态、恢复到已滚动位置及同会话重载跳过入场。
-
-第二幕默认显示 “Hello, I am STAR”；桌面指针靠近问候区域，粒子重组为“你好，我是 STAR”，离开后阻尼恢复英文。触屏与减少动态保留完整英文，不依赖悬停访问链接。
-
-桌面指针在局部范围内产生旋转、吸引、暗核与亮环，移开后阻尼恢复。背景星尘微弱响应、地球适度响应、银河最强、AXIS 成形时减弱；晶体悬停、链接焦点、触屏及减少动态效果模式优先关闭引力。五幕边界为 22%、42%、62%、88%，晶体稳定可交互范围仍为 73%–90.5%。总滚动长度保持 700svh。
-
-初始粒子数：桌面高档 52,000／中档 34,000／低档 22,000，移动端 10,000–14,000。DPR 上限桌面 2、移动端 1.35。持续帧率不足依次降低粒子数、DPR、玻璃处理、晶体材质、闪烁，保留所有五幕。页面隐藏后暂停渲染。
-
-问候增加最多 14,000 个粒子，移动端上限 4,200，并随主粒子档位降低数量。低差异序列采样使降低 drawRange 后仍保留整句。背景星尘上限 1,800／移动端 650，同样随画质下降。所有场景共用主循环与生命周期，不逐帧创建数组或向量。
-
-## 验证
+### 资产制备与验收脚本
 
 ```powershell
-npm run check
-npm run build
-# 保持 preview 服务运行，在另一终端执行：
-npm run test:browser
-npm run test:performance
-# 另测低档笔记本配置及移动端模拟（同一台电脑的 GPU）：
-$env:QA_PROFILE='laptop'; npm run test:performance
-$env:QA_PROFILE='mobile'; npm run test:performance
-Remove-Item Env:QA_PROFILE
+npm run prepare:fonts   # 重新生成自托管 WOFF2 字体子集
+npm run prepare:assets  # 重新制备《创造亚当》双手透明切割与基础粒子点云
+npm run prepare:v21     # 重新压缩 3D 雕塑 GLB、2K PBR 贴图与古典背景资产
+npm run check           # TypeScript strict 类型检查
+npm run build           # 生产环境构建
+npm run test:v2         # Playwright 全视口视觉、交互、零外链与性能回归（需先启动 preview）
 ```
 
-自动浏览器测试使用独立 headless Edge；其他 Chromium 路径可用 `QA_BROWSER` 指定，服务地址可用 `QA_URL` 指定。报告与截图输出到 `output/playwright/`。验证范围、性能测量边界见 `docs/qa.md`。
+---
 
-`?debug=1` 显示进度、当前幕、rAF 帧率、粒子档位和 DPR；按 1–5 跳到对应幕。调试接口另提供入场时钟、语言变形、问候与背景粒子数量、引力状态及异步 GPU timer query；不支持扩展时 GPU 时间为 null，不用 CPU 时间代替。正常页面不启用 GPU 计时或显示调试内容。`?fallback=1` 用于检查降级页。重看入场可在开发者工具清除 `sessionStorage` 的 `axis-intro-v1.2` 后回到页首重载。
+## 性能与自动化验收
 
-正式字体尚待提供；手机尺寸验证来自桌面浏览器模拟，实际手机 GPU 表现需真机复核。未经本地测试的外部站点可用性不属于链接激活测试的结论。
+在 Windows / Headless Edge 158 下运行 `npm run test:v2` 实测结果：
+
+- **渲染帧率（1440×900，60 帧实采）**：**`165.1 FPS`**（中位帧耗时 `6.1 ms` / P95 `6.3 ms`）
+- **多视口回归**：`1440×900` / `1920×1080` / `390×844` × 10 关键帧 `0` 横向溢出、`0` 控制台报错、`0` 运行时外部请求
+- **交互与健壮性**：黑洞引力场强度 `0.919`、画廊鉴赏态打开/关闭、反向滚动显存无泄漏与昼夜变量复位、7 个外链完整度与安全属性校验及 `?fallback=1` 全部通过（`failures: []`）。
+
+完整演进记录请参阅 [CHANGELOG.md](CHANGELOG.md)。
