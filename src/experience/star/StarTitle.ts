@@ -11,10 +11,11 @@ export class StarTitle {
   private readonly projected = new Vector3();
   language = 0;
   proximity = false;
+  glyphRevision = 0;
   get count(): number { return this.activeCount; }
 
   constructor(scene: Scene) {
-    // The owner has awaited document.fonts.load/ready before constructing the scene.
+    // Font load has a bounded wait; late arrival updates these same attributes.
     const targets = starGlyphTargets();
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(targets.position, 3));
@@ -64,6 +65,17 @@ export class StarTitle {
   }
 
   setShimmer(enabled: boolean): void { this.object.material.uniforms.uShimmer.value = enabled ? 1 : 0; }
+
+  resampleGlyphs(): void {
+    const geometry = this.object.geometry;
+    const position = geometry.getAttribute('position') as BufferAttribute;
+    const chinese = geometry.getAttribute('aChinese') as BufferAttribute;
+    const targets = starGlyphTargets(position.count);
+    (position.array as Float32Array).set(targets.position);
+    (chinese.array as Float32Array).set(targets.chinese);
+    position.needsUpdate = chinese.needsUpdate = true;
+    this.glyphRevision++;
+  }
 
   interact(x: number, y: number, active: boolean, camera: Camera, dt: number, reduced: boolean, mobile: boolean): void {
     this.projected.set(0, -.16, 3).project(camera);

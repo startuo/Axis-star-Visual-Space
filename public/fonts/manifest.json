@@ -1,0 +1,64 @@
+{
+  "googleFontsRevision": "9710da1eacb3be272583c3224dcb70f9da6eadbb",
+  "tool": "fontTools 4.61.0",
+  "coverage": "Basic Latin + configured CJK + UI punctuation; name attribution preserved",
+  "fonts": [
+    {
+      "file": "wenkai-site.woff2",
+      "bytes": 12328,
+      "weight": 400,
+      "axes": {},
+      "sha256": "340225670f81ab997ef1ebff833240e799a8a0134a07416eef9af8f5d4727042",
+      "source": "https://fonts.gstatic.com/l/font?kit=w8gDH20td8wNsI3f40DmtXZb48uKNacJRw9jLhuAB4Mz9yYFd3EYqmm8W9svTlq-AGzKccJdSMahYhMbDObRbeNt1Tx3SKnkJDmkrKiIx02ZfP0imdiS6Jxy7jP1QhF4CUGnSn0Yrf4b_Mj0qGrOvIh5VK14_2Ask7jFpbk2TiSJoFl9NuIccqCEavHdZNv2V85o6A0&skey=48fda7aef9028035&v=v11",
+      "metadata": "https://github.com/google/fonts/blob/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/lxgwwenkaitc/METADATA.pb",
+      "sourceSha256": "a49e9e243335631e898d8080dd30f2613ecba843939c8a05d38a586faeaabbd0",
+      "license": "OFL-LXGW-WenKai-TC.txt",
+      "licenseSource": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/lxgwwenkaitc/OFL.txt"
+    },
+    {
+      "file": "amiri-greeting-400.woff2",
+      "bytes": 13756,
+      "weight": 400,
+      "axes": {},
+      "sha256": "95d6f7679223c7505387ad491fd6adfbba0eb99f90eeb58d6f2e4e94b93c9d56",
+      "source": "https://fonts.gstatic.com/l/font?kit=J7aRnpd8CGxBHqUpptoYz7lpPh09gwkpA-fjVy_lfIwWsM9fN3aoCJelay8WNuPBWAu6Mbz4KoxNL1oX0JJxB4hYQAxJjc_NlYU87qNwjwsLuQMeCmuZ4MRuqWcpxIFLjinTa6eIVbh_6b16miHU8HafulYsXdWmjQg&skey=159039cc026b7e65&v=v30",
+      "metadata": "https://github.com/google/fonts/blob/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/amiri/METADATA.pb",
+      "sourceSha256": "9f95f1a33b38d4eeed75ba58d7b34ab9a811192343c3561144a6f9684e38d373",
+      "license": "OFL-Amiri.txt",
+      "licenseSource": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/amiri/OFL.txt"
+    },
+    {
+      "file": "amiri-greeting-700.woff2",
+      "bytes": 14360,
+      "weight": 700,
+      "axes": {},
+      "sha256": "0f9045dd62d92ab381a365f0bf78b4261f942e6f7510d25748b7306c916d14f7",
+      "source": "https://fonts.gstatic.com/l/font?kit=J7acnpd8CGxBHp2VkZY43PdqOxo4gAQmDuTmUCrmYZMLs8pYMnWlB5qmbigTNZ6-JQi_Nrn7J4NALF8Q1ZFsGJVbRQtMjsLCmIY56aZzsjQ2ugYZD2iU78ltrGAsx5xUkyrWbKKLWLdy6rh9n58ATAPU-HUsXdimiwbDv3k&skey=5c9e4d49faf75fc2&v=v30",
+      "metadata": "https://github.com/google/fonts/blob/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/amiri/METADATA.pb",
+      "sourceSha256": "8c09035846866dc3ddfb9515e7231613c40d6db4e27973c038d54ea5ec1a9213",
+      "license": "OFL-Amiri.txt",
+      "licenseSource": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/amiri/OFL.txt"
+    },
+    {
+      "file": "inter-latin.woff2",
+      "bytes": 74896,
+      "weight": 400,
+      "axes": {
+        "opsz": [
+          14.0,
+          32.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "sha256": "ea5e020aa9a441c19df6de8221c3fa1249055f0fa76b7f793e6c1aa297580014",
+      "source": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+      "metadata": "https://github.com/google/fonts/blob/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/inter/METADATA.pb",
+      "sourceSha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+      "license": "OFL-Inter.txt",
+      "licenseSource": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/inter/OFL.txt"
+    }
+  ]
+}

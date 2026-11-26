@@ -6,20 +6,22 @@
     <meta name="theme-color" content="#050505" />
     <meta name="description" content="AXIS-STAR. A personal universe shaped by light, motion, and connection." />
     <link rel="icon" type="image/png" href="/assets/axis-primary.png" />
-    <link rel="preload" href="/fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/greeting-cjk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/wenkai-site.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/amiri-greeting-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/amiri-greeting-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>AXIS-STAR — Personal Universe</title>
   </head>
   <body>
-    <a id="skip-universe" class="skip-link" href="#footer-scene">Skip to links</a>
-    <div id="loader" aria-label="Loading AXIS-STAR" role="status" aria-live="polite"></div>
-    <main id="stage" aria-label="AXIS-STAR personal universe">
-      <h1 class="sr-only">AXIS-STAR — Personal Universe</h1>
+    <a id="skip-universe" data-od-id="skip-to-links" class="skip-link" href="#footer-scene">Skip to links</a>
+    <div id="loader" data-od-id="brand-loader" aria-label="Loading AXIS-STAR" role="status" aria-live="polite"></div>
+    <main id="stage" data-od-id="universe-stage" aria-label="AXIS-STAR personal universe">
+      <h1 class="sr-only" data-od-id="universe-title">AXIS-STAR — Personal Universe</h1>
       <p id="greeting-description" class="sr-only"></p>
       <canvas id="universe" aria-hidden="true"></canvas>
-      <aside id="act-caption" aria-label="Current chapter" aria-hidden="true"></aside>
-      <nav id="crystal-links" aria-label="Explore STAR’s universe" aria-hidden="true" inert></nav>
-      <footer id="footer-scene" aria-label="AXIS-STAR links" aria-hidden="true" tabindex="-1" inert></footer>
+      <aside id="act-caption" data-od-id="chapter-caption" aria-label="Current chapter" aria-hidden="true"></aside>
+      <nav id="crystal-links" data-od-id="crystal-navigation" aria-label="Explore STAR’s universe" aria-hidden="true" inert></nav>
+      <footer id="footer-scene" data-od-id="brand-signature" aria-label="AXIS-STAR links" aria-hidden="true" tabindex="-1" inert></footer>
     </main>
     <div id="scroll-hint" aria-hidden="true"><span>SCROLL TO EXPLORE</span><i></i></div>
     <div id="scroll-track" aria-hidden="true"></div>

@@ -1,5 +1,5 @@
 import './styles/global.css';
-import { LoadingManager } from 'three';
+import { LoadingManager, type BufferAttribute } from 'three';
 import { site } from './config/site';
 import { QualityManager } from './config/quality';
 import { actAt, actStops } from './config/timeline';
@@ -39,6 +39,8 @@ let time = 0;
 let intro: IntroController | undefined;
 let fps = 60;
 let debugInterval = 0;
+let greetingFonts: Promise<boolean> = Promise.resolve(false);
+let fontReadyAtSampling = false;
 const links = new CrystalLinkLayer(required('#crystal-links'), index => universe?.crystals.setActive(index));
 const hint = document.querySelector<HTMLElement>('#scroll-hint');
 const skip = document.querySelector<HTMLAnchorElement>('#skip-universe');
@@ -69,6 +71,8 @@ if (debug) {
     get starIsPoints() { return universe?.star.object.isPoints ?? false; },
     get greetingLanguage() { return universe?.star.language ?? 0; },
     get greetingProximity() { return universe?.star.proximity ?? false; },
+    get glyphRevision() { return universe?.star.glyphRevision ?? 0; },
+    get glyphBufferVersions() { return universe ? [(universe.star.object.geometry.getAttribute('position') as BufferAttribute).version, (universe.star.object.geometry.getAttribute('aChinese') as BufferAttribute).version] : []; },
     get ambientCount() { return universe?.ambient.count ?? 0; },
     get introActive() { return intro?.active ?? false; },
     get introElapsed() { return intro?.elapsed ?? 0; },
@@ -103,16 +107,23 @@ async function assets(): Promise<[Float32Array, Float32Array]> {
     try { const image = new Image(); image.src = url; await image.decode(); }
     finally { manager.itemEnd(url); }
   });
-  const fonts = (async () => {
+  greetingFonts = (async () => {
     try {
       await Promise.all([
-        document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.display}`, site.greeting.english),
-        document.fonts.load(`${site.fonts.displayWeight} 100px ${site.fonts.cjk}`, site.greeting.chinese),
+        document.fonts.load(`${site.fonts.greetingWeight} 100px ${site.fonts.greeting}`, 'Hello, I am '),
+        document.fonts.load(`${site.fonts.greetingEmphasisWeight} 100px ${site.fonts.greeting}`, 'STAR'),
+        document.fonts.load(`400 100px ${site.fonts.cjk}`, site.greeting.chinese),
       ]);
-      await document.fonts.ready;
+      fontReadyAtSampling = true;
+      return true;
     }
-    catch { /* System fallback remains available. */ }
-    finally { manager.itemEnd('display-font'); }
+    catch { return false; /* System fallback remains available. */ }
+  })();
+  const fonts = (async () => {
+    let timeout = 0;
+    try {
+      await Promise.race([greetingFonts, new Promise(resolve => { timeout = window.setTimeout(resolve, 1500); })]);
+    } finally { clearTimeout(timeout); manager.itemEnd('display-font'); }
   })();
   const results = await Promise.all([...binary, ...images, fonts]);
   return [results[0] as Float32Array, results[1] as Float32Array];
@@ -201,6 +212,9 @@ async function start(): Promise<void> {
     const [logo, earth] = await assets();
     if (disposed) { renderer.dispose(); return; }
     universe = new Universe(renderer, quality, logo, earth, debug);
+    if (!fontReadyAtSampling) void greetingFonts.then(loaded => {
+      if (loaded && !disposed && universe) universe.star.resampleGlyphs();
+    });
     intro = new IntroController(reduced || scroll.targetProgress > .001);
     loader.beginIntro();
     frame = requestAnimationFrame(loop);

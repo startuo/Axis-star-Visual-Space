@@ -28,6 +28,8 @@ async function ready(page, query = '?debug=1') {
   }, undefined, { timeout: 20000 });
   await page.addStyleTag({ content: '#debug { display: none !important; }' });
   if (query.includes('debug=1')) await page.waitForFunction(() => window.__AXIS_DEBUG__?.ready);
+  // Inter is a fallback behind installed system fonts; request it explicitly.
+  await page.evaluate(() => document.fonts.load('400 16px Inter', 'Personal Universe'));
 }
 
 async function scroll(page, progress) {
@@ -132,7 +134,7 @@ try {
       if (name === 'star') {
         assert(state.debug?.starIsPoints === true && state.debug?.starCount > 0, `${width}: STAR is not real THREE.Points`);
         assert(state.debug?.starCount <= (mobile ? 4200 : 14000), `${width}: STAR exceeds particle budget`);
-        assert(state.fonts.some(font => font.family.includes('Space Grotesk') && font.status === 'loaded'), `${width}: self-hosted display font failed to load`);
+        for (const family of ['LXGW WenKai TC', 'Amiri', 'Inter']) assert(state.fonts.some(font => font.family.includes(family) && font.status === 'loaded'), `${width}: self-hosted ${family} failed to load`);
       }
       if (mobile) assert(state.debug?.pointerStrength === 0, `${width}/${name}: mobile black hole must be disabled`);
       await page.screenshot({ path: path.join(output, `${width}-${name}.png`) });

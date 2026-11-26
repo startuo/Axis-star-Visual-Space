@@ -15,6 +15,12 @@ void main() {
   vec3 scattered=vec3(cos(aPhase)*(3.3+aRandom*2.),sin(aPhase)*2.7,sin(aPhase*1.7)*4.);
   float formation=smoothstep(aRandom*.12,.88+aRandom*.12,uFormation);
   vec3 p=uReduced>.5 ? target : mix(scattered,target,formation);
+  // Phase-staggered gathering settles exactly; resting drift stays below a stroke.
+  if(uReduced<.5) {
+    float gathering=sin(formation*3.14159265);
+    p.xy+=vec2(sin(aPhase+formation*4.),cos(aPhase+formation*3.))*gathering*.045;
+    if(uShimmer>.5) p.xy+=vec2(sin(uTime*.52+aPhase),cos(uTime*.43+aPhase))*.0035*formation;
+  }
   vAlpha=uOpacity*(.86+.14*aRandom)*uDensity;
   if(uShimmer>.5 && uReduced<.5) { vAlpha*=.95+.05*sin(uTime*.7+aPhase); p.z+=sin(uTime*.4+aPhase)*.006; }
   vec4 viewPosition=modelViewMatrix*vec4(p,1.);

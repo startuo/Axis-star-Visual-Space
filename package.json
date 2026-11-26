@@ -10,6 +10,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "check": "tsc --noEmit",
     "test:browser": "node scripts/qa.mjs && node scripts/qa-interactions.mjs && node scripts/qa-v1.2.mjs",
+    "test:fonts-pointer": "node scripts/qa-fonts-pointer.mjs",
     "test:performance": "node scripts/qa-performance.mjs"
   },
   "dependencies": {

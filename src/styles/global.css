@@ -1,17 +1,33 @@
-/* Temporary open-licensed typeface; provenance and license: public/fonts/README.md. */
+/* Actual self-hosted faces; provenance, subset coverage and licenses: public/fonts/README.md. */
 @font-face {
-  font-family: 'Space Grotesk';
-  src: url('/fonts/space-grotesk-variable.woff2') format('woff2');
+  font-family: 'LXGW WenKai TC';
+  src: url('/fonts/wenkai-site.woff2') format('woff2');
   font-style: normal;
-  font-weight: 300 700;
+  font-weight: 400;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Axis Greeting CJK';
-  src: url('/fonts/greeting-cjk.woff2') format('woff2');
+  font-family: 'Amiri';
+  src: url('/fonts/amiri-greeting-400.woff2') format('woff2');
   font-style: normal;
-  font-weight: 500 600;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Amiri';
+  src: url('/fonts/amiri-greeting-700.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -20,10 +36,13 @@
   --background: #050505;
   --foreground: #f4f4f2;
   --muted: #969693;
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Space Grotesk', sans-serif;
-  --font-label: 'Space Grotesk', sans-serif;
+  --font-display: 'LXGW WenKai TC', 'PingFang SC', 'MiSans', serif;
+  --font-body: 'PingFang SC', 'MiSans', 'Inter', sans-serif;
+  --font-label: var(--font-body);
   --font-ui: var(--font-body);
+  --font-code: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --font-greeting: 'Amiri', 'LXGW WenKai TC', 'KaiTi', Georgia, serif;
+  --display-weight: 500;
   font-family: var(--font-body);
   color: var(--foreground);
   background: var(--background);
@@ -31,6 +50,7 @@
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+code, pre, kbd, samp { font-family: var(--font-code); }
 
 * { box-sizing: border-box; }
 html { margin: 0; scrollbar-width: none; }
@@ -124,10 +144,10 @@ a:focus-visible { outline: 1px solid #f4f4f2; outline-offset: 7px; }
 .caption-title {
   display: block;
   color: #b2b2ac;
-  font-family: var(--font-label);
+  font-family: var(--font-display);
   font-size: 11px;
-  font-weight: 500;
-  line-height: 1.4;
+  font-weight: var(--display-weight);
+  line-height: 1.5;
   letter-spacing: .13em;
 }
 .caption-copy {
@@ -136,8 +156,8 @@ a:focus-visible { outline: 1px solid #f4f4f2; outline-offset: 7px; }
   font-family: var(--font-body);
   font-size: 18px;
   font-weight: 400;
-  line-height: 1.45;
-  letter-spacing: -.01em;
+  line-height: 1.6;
+  letter-spacing: 0;
   text-wrap: balance;
 }
 
@@ -186,6 +206,7 @@ a:focus-visible { outline: 1px solid #f4f4f2; outline-offset: 7px; }
   text-shadow: 0 1px 10px #050505, 0 1px 5px #050505;
   transition: color 180ms ease, opacity 180ms ease, transform 220ms ease;
 }
+.crystal-link[data-link^='blog-'] .crystal-label { letter-spacing: .06em; }
 .crystal-link:hover .crystal-label, .crystal-link:focus-visible .crystal-label {
   color: #fff;
   opacity: 1;
@@ -226,6 +247,7 @@ a:focus-visible { outline: 1px solid #f4f4f2; outline-offset: 7px; }
   transition: color 180ms ease;
 }
 .footer-links a[data-kind='project'] { grid-column: span 2; }
+.footer-links a[data-kind='blog'] { letter-spacing: .06em; }
 .link-arrow { color: #83837e; font-size: 15px; transition: color 180ms ease, transform 180ms ease; }
 .footer-links a:hover, .footer-links a:focus-visible { color: #fff; }
 .footer-links a:hover .link-arrow, .footer-links a:focus-visible .link-arrow { color: #fff; transform: translate(2px, -2px); }
@@ -243,7 +265,7 @@ a:focus-visible { outline: 1px solid #f4f4f2; outline-offset: 7px; }
   .footer-metadata { margin-top: 28px; font-size: 10px; letter-spacing: .035em; gap: 8px; }
   #act-caption { top: max(28px, calc(env(safe-area-inset-top) + 16px)); bottom: auto; left: max(28px, calc(env(safe-area-inset-left) + 20px)); width: calc(100% - 56px); max-width: 360px; }
   .caption-title { font-size: 10px; letter-spacing: .11em; }
-  .caption-copy { margin-top: 7px; font-size: 14px; line-height: 1.4; text-wrap: initial; }
+  .caption-copy { margin-top: 7px; font-size: 14px; line-height: 1.5; text-wrap: initial; }
 }
 
 @media (max-width: 700px) {

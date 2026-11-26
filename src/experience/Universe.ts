@@ -27,6 +27,7 @@ export class Universe {
   readonly pointerRadius = .74;
   readonly gpu?: GpuTimer;
   pointerStrength = 0;
+  private pointerResponseVelocity = 0;
   private readonly pointerDirection = new Vector3();
   private readonly projectedPointer = new Vector3();
 
@@ -80,9 +81,18 @@ export class Universe {
     const gate = !mobile && !reduced && pointerActive && !overLink && this.crystals.active < 0;
     const sceneStrength = .42 + .58 * smooth(...timeline.galaxy, progress);
     const field = gate ? sceneStrength * (1 - hero * .35) * (1 - logoState * .91) * (1 - smooth(.875, .905, progress)) : 0;
-    this.pointerStrength += (field - this.pointerStrength) * (1 - Math.exp(-10 * dt));
+    // Exact critically damped spring: inertial onset/recovery, stable across frame rates.
+    const omega = 13;
+    const remaining = this.pointerStrength - field;
+    const correction = (this.pointerResponseVelocity + omega * remaining) * dt;
+    const decay = Math.exp(-omega * dt);
+    this.pointerStrength = field + (remaining + correction) * decay;
+    this.pointerResponseVelocity = (this.pointerResponseVelocity - omega * correction) * decay;
     // Accessibility modes and link interaction suppress the field immediately.
-    if (mobile || reduced || overLink || this.crystals.active >= 0) this.pointerStrength = 0;
+    if (mobile || reduced || overLink || this.crystals.active >= 0) {
+      this.pointerStrength = 0;
+      this.pointerResponseVelocity = 0;
+    }
     this.particles.object.scale.setScalar(mobile ? 1 - .24 * smooth(.65, .715, progress) : 1);
     this.particles.update(progress, time, reduced, mobile, q.dpr, formation);
     this.particles.object.visible = formation > .001;

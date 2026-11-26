@@ -27,7 +27,7 @@ try {
  report.greeting.push(await debug(page));await page.screenshot({path:`${out}/greeting-chinese.png`});
  await page.mouse.move(-10,-10);await page.waitForFunction(()=>window.__AXIS_DEBUG__.greetingLanguage<.02);report.greeting.push(await debug(page));
  check(report.greeting[0].starIsPoints&&report.greeting[1].greetingProximity,'Greeting must be Points with a real proximity target');
- check(await page.evaluate(()=>[...document.fonts].some(font=>font.family.includes('Axis Greeting CJK')&&font.status==='loaded')),'Local Chinese font must be loaded');
+ check(await page.evaluate(()=>[...document.fonts].some(font=>font.family.includes('LXGW WenKai TC')&&font.status==='loaded')),'Local WenKai Chinese font must be loaded');
  check(report.greeting.every(state=>state.memory.geometries===report.greeting[0].memory.geometries&&state.memory.textures===report.greeting[0].memory.textures),'Language morph must reuse geometry and textures');
  for(const p of [.515,.8,1]){await seek(page,p);check((await debug(page)).ambientCount>0,'Ambient stars must persist in all acts');await page.screenshot({path:`${out}/act-${p}.png`})}
  await seek(page,0);await page.reload();await page.waitForFunction(()=>window.__AXIS_DEBUG__?.ready);

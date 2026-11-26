@@ -96,3 +96,26 @@ Each scenario records 360 frames; GPU queries are asynchronous and separate from
 No browser errors or adaptive quality reductions occurred in these samples. rAF p95 was 8.1–8.2 ms. Current cadence differs from earlier sessions; the measurements do not isolate browser scheduling or prove a V1-to-V1.2 speedup. GPU greeting cost is close to the previous local measurement, while the stress traversal has different act boundaries/workload. Physical-mobile GPU testing and the final brand font remain outstanding.
 
 Evidence: `output/playwright/v1.2-seven-sizes.json`, `v1.2-interactions.json`, `v1.2/report.json`, `v1.2-{desktop,laptop,mobile}-performance.json` and matching screenshots. Reports/screenshots are local ignored artifacts; this document preserves the measured results in version control.
+
+## Verified font and pointer refinement · 2026-10-03
+
+- Production build and strict TypeScript passed. Application JS 54.61 kB, CSS 9.21 kB, shared Three.js 495.18 kB before gzip; no missing font warnings or new runtime dependency.
+- `python scripts/generate-fonts.py` produced four valid WOFF2 files with retained attribution/OFL, source/output hashes and real weights: WenKai 400, Amiri 400/700, Inter variable 100–900. Headings request CSS 500 and match WenKai's real 400 face without synthetic bold. See `public/fonts/README.md` and `manifest.json`.
+- `npm run test:browser` passed all seven widths (320, 375, 390, 768, 1440, 1920, 2560), all 21 link activations, keyboard interaction, intro, bilingual morphing, reverse scrolling, reduced motion, orientation and actual WebGL-failure fallback. Browser errors/failures were empty. Original brand-image hashes remain unchanged.
+- `npm run test:fonts-pointer` held font responses past the 1.5-second startup limit and then released them. All four faces loaded; one late resample changed attribute versions from [0, 0] to [1, 1] while geometry/texture counts stayed 5/2. WebGL2 transform feedback executed the production pointer GLSL and verified core repulsion, outer attraction, zero influence outside the radius, mobile/reduced-motion suppression and the displacement cap. No browser errors or failures.
+- Screenshot inspection covered Earth, English and Chinese greetings, galaxy, AXIS, footer and the complete greeting at 320 CSS pixels. The greeting remains a WebGL Points object; Canvas2D is only used for initialization/font-arrival glyph masks.
+- Open Design Local Codex run `910239b3-e009-4159-aa09-07148967342b` ended when its daemon restarted, with no platform artifact. Local source repair, font generation and the checks above were completed in the current chat. The quota follow-up automation is paused. No Git commit, push or external deployment.
+
+### Local desktop performance
+
+Edge 154.0.4258.48, NVIDIA RTX 3060 Laptop / ANGLE D3D11, 1440×900, DPR 1, high quality. Each scenario records 360 frames; GPU timer queries are separate from CPU submission and rAF cadence.
+
+| Scenario | GPU mean | GPU p95 | CPU submission mean | rAF cadence |
+| --- | ---: | ---: | ---: | ---: |
+| Greeting | 0.103 ms | 0.114 ms | 0.171 ms | 165.0 fps |
+| First pointer + scroll traversal | 0.248 ms | 2.223 ms | 0.733 ms | 153.1 fps |
+| Repeated pointer + scroll traversal | 0.218 ms | 2.169 ms | 0.206 ms | 165.0 fps |
+
+All three runs had 6.2 ms rAF p95 and no browser errors. These local measurements do not establish a cross-device speedup or physical-phone performance; physical-mobile GPU acceptance remains outstanding.
+
+Evidence: `output/playwright/report.json`, `interactions.json`, `v1.2/report.json`, `fonts-pointer/report.json`, `v1.2-desktop-performance.json` and their screenshots. The prior desktop measurement was retained as `v1.2-desktop-performance-before-2026-10-03.json`.

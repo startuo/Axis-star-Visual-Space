@@ -1,4 +1,4 @@
-/** Temporary, self-hosted typography; this is not the final AXIS-STAR brand font. */
+/** Approved font roles. Self-hosted subsets and upstream weights: public/fonts/README.md. */
 export const site = {
   brand: 'AXIS-STAR',
   personalName: 'STAR',
@@ -6,13 +6,19 @@ export const site = {
   description: 'Personal Universe',
   copyright: '© 2026 AXIS-STAR',
   fonts: {
-    display: '"Space Grotesk", "Axis Greeting CJK", sans-serif',
-    cjk: '"Axis Greeting CJK"',
-    body: '"Space Grotesk", sans-serif',
-    label: '"Space Grotesk", sans-serif',
-    ui: '"Space Grotesk", sans-serif',
-    displayWeight: 600,
-    temporary: true,
+    display: '"LXGW WenKai TC", "PingFang SC", "MiSans", serif',
+    cjk: '"LXGW WenKai TC"',
+    greeting: '"Amiri", "LXGW WenKai TC", "KaiTi", Georgia, serif',
+    body: '"PingFang SC", "MiSans", "Inter", sans-serif',
+    label: '"PingFang SC", "MiSans", "Inter", sans-serif',
+    ui: '"PingFang SC", "MiSans", "Inter", sans-serif',
+    code: 'ui-monospace, "SFMono-Regular", Consolas, monospace',
+    // Upstream WenKai TC has 300/400/700. CSS 500 matches its real 400 face;
+    // font-synthesis:none prevents a fabricated medium/bold face.
+    displayWeight: 500,
+    greetingWeight: 400,
+    greetingEmphasisWeight: 700,
+    temporary: false,
   },
   profile: {
     // Editable placeholder only. Not displayed as a claim about STAR.
@@ -49,4 +55,7 @@ export function configureTypography(): void {
   document.documentElement.style.setProperty('--font-body', site.fonts.body);
   document.documentElement.style.setProperty('--font-label', site.fonts.label);
   document.documentElement.style.setProperty('--font-ui', site.fonts.ui);
+  document.documentElement.style.setProperty('--font-code', site.fonts.code);
+  document.documentElement.style.setProperty('--font-greeting', site.fonts.greeting);
+  document.documentElement.style.setProperty('--display-weight', String(site.fonts.displayWeight));
 }
