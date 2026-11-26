@@ -1,0 +1,54 @@
+name: Build Vite Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Typecheck & Vite Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript strict check
+        run: npm run check
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify critical static assets in dist
+        run: |
+          test -f dist/index.html
+          test -f dist/_headers
+          test -f dist/v2/models/david.glb
+          test -f dist/v2/models/seraph.glb
+          test -f dist/v2/david-particles.bin
+          test -f dist/v2/hands-particles.bin
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: axis-star-dist
+          path: dist/
+          retention-days: 7
