@@ -275,6 +275,7 @@ async function loadDeferredAssets(): Promise<DeferredStageAssets> {
   const [
     classicalPantheon,
     frescoCellarius,
+    milkyWay,
     davidGeometry,
     davidNormal,
     davidAo,
@@ -286,6 +287,7 @@ async function loadDeferredAssets(): Promise<DeferredStageAssets> {
   ] = await Promise.all([
     safe(loadTex(site.assets.classicalPantheon)),
     safe(loadTex(site.assets.frescoCellarius)),
+    safe(loadTex(site.assets.milkyWay)),
     safe(loadGlbGeo(site.assets.davidGlb)),
     safe(loadTex(site.assets.davidNormal)),
     safe(loadTex(site.assets.davidAo)),
@@ -299,6 +301,7 @@ async function loadDeferredAssets(): Promise<DeferredStageAssets> {
   return {
     classicalPantheon,
     frescoCellarius,
+    milkyWay,
     davidGeometry,
     davidNormal,
     davidAo,
@@ -364,7 +367,7 @@ function tick(now: number): void {
   canvas.style.cursor = hoveredCard >= 0 ? 'pointer' : 'default';
 
   hud.update(p, galleryOverlay.isOpen, revealProgress);
-  footer.update(p);
+  footer.update(p, stage.constellation.projected, isMobile);
 
   if (hint) {
     const showHint = ready && revealProgress > 0.72 && p < 0.04 && !galleryOverlay.isOpen;

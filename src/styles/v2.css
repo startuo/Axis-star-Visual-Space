@@ -595,138 +595,294 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--gold); outline-
   background: rgba(223, 181, 103, 0.16);
 }
 
-/* ================= FOOTER SIGNATURE · 终章七重坐标 ================= */
+/* ================= FOOTER · V2.5 无界交互式天球星图坐标 & 无框发丝目录 ================= */
 #footer-scene {
   position: absolute;
   inset: 0;
   z-index: 18;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: max(48px, env(safe-area-inset-top)) max(36px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(36px, env(safe-area-inset-left));
   opacity: 0;
   pointer-events: none;
+  color: #f2efe8;
 }
 #footer-scene[data-active='true'] { pointer-events: auto; }
+
 .footer-signature {
-  width: min(74vw, 940px);
-  color: #f2efe8;
-}
-.footer-kicker {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.2em;
-  color: #dfb567;
-  margin-bottom: 22px;
-}
-.footer-wordmark-wrap {
   position: relative;
-  width: min(100%, 660px);
-  margin: 0 auto;
-}
-.footer-wordmark {
   width: 100%;
-  height: auto;
-  object-fit: contain;
-  user-select: none;
-  filter: drop-shadow(0 0 28px rgba(226, 186, 109, 0.16));
+  height: 100%;
 }
+
+/* 顶部极克制星图眉标（与 Act I 左上角 SCROLL TO ASCEND 视觉等重） */
+.footer-kicker {
+  position: absolute;
+  top: max(26px, calc(env(safe-area-inset-top) + 18px));
+  left: max(28px, calc(env(safe-area-inset-left) + 18px));
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: rgba(223, 181, 103, 0.86);
+  text-shadow: 0 2px 16px rgba(5, 7, 14, 0.9);
+  pointer-events: none;
+}
+.footer-kicker-sep { opacity: 0.45; }
+
+/* 3D 金属 Axis Wordmark 下方极简诗意副标（无边框、无底色） */
 .footer-tagline {
-  text-align: center;
-  margin: 18px 0 0;
+  position: absolute;
+  left: 50%;
+  top: 58.2%;
+  transform: translateX(-50%);
+  margin: 0;
+  white-space: nowrap;
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: clamp(18px, 2vw, 24px);
-  letter-spacing: 0.04em;
+  font-size: clamp(16px, 1.55vw, 22px);
+  letter-spacing: 0.06em;
   color: rgba(242, 239, 232, 0.78);
+  text-shadow: 0 2px 24px rgba(5, 7, 14, 0.92), 0 0 12px rgba(5, 7, 14, 0.85);
+  pointer-events: none;
 }
+
+/* 桌面端：全屏无界交互式天球星图容器（每个 <a class="star-node"> 锁死对应 3D 恒星屏幕坐标） */
 .footer-links {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  margin-top: clamp(32px, 5.5vh, 56px);
-  border-top: 1px solid rgba(242, 239, 232, 0.16);
-  border-left: 1px solid rgba(242, 239, 232, 0.10);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
-.footer-links a {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 86px;
-  padding: 16px 18px;
-  border-right: 1px solid rgba(242, 239, 232, 0.10);
-  border-bottom: 1px solid rgba(242, 239, 232, 0.10);
-  background: rgba(7, 9, 16, 0.42);
-  backdrop-filter: blur(8px);
-  transition: background 240ms ease, border-color 240ms ease;
+.star-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline-offset: 8px;
 }
-.footer-links a[data-kind='project'] { grid-column: span 2; }
-.footer-links a::before {
+.footer-links[data-focusing='true'] .star-node:not([data-focused='true']) {
+  opacity: 0.38;
+}
+
+/* 恒星准星圆环：严格居于 3D 恒星光心 (0, 0) */
+.star-reticle {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(223, 181, 103, 0.34);
+  background: radial-gradient(circle, rgba(223, 181, 103, 0.14) 0%, transparent 65%);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease, box-shadow 260ms ease;
+}
+.star-reticle::before,
+.star-reticle::after {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
-  background: #dfb567;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgba(223, 181, 103, 0.52);
+  transition: background 240ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.footer-links a:hover, .footer-links a:focus-visible {
-  background: rgba(223, 181, 103, 0.09);
+.star-reticle::before {
+  left: 50%;
+  top: -5px;
+  width: 1px;
+  height: 5px;
+  transform: translateX(-50%);
 }
-.footer-links a:hover::before, .footer-links a:focus-visible::before { transform: scaleX(1); }
-.link-top {
-  display: flex;
+.star-reticle::after {
+  left: 50%;
+  bottom: -5px;
+  width: 1px;
+  height: 5px;
+  transform: translateX(-50%);
+}
+.star-node:hover .star-reticle,
+.star-node:focus-visible .star-reticle,
+.star-node[data-focused='true'] .star-reticle {
+  transform: scale(1.36) rotate(45deg);
+  border-color: #f0c675;
+  box-shadow: 0 0 22px rgba(236, 190, 104, 0.42);
+}
+
+/* 天文星表引线 + 无框双语文字组 */
+.star-arm {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: rgba(242, 239, 232, 0.45);
+  gap: 11px;
+  padding: 8px 6px;
+  white-space: nowrap;
 }
-.link-arrow {
-  font-size: 14px;
-  color: #dfb567;
-  will-change: transform;
+.star-node[data-align='right'] .star-arm {
+  left: 34px;
+  flex-direction: row;
+  text-align: left;
 }
-.footer-links a:focus-visible .link-arrow {
-  transform: translate(3px, -3px);
+.star-node[data-align='left'] .star-arm {
+  right: 34px;
+  flex-direction: row-reverse;
+  text-align: right;
 }
-.link-main {
-  margin-top: 14px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+.star-node[data-align='top'] .star-arm {
+  left: 50%;
+  top: auto;
+  bottom: 34px;
+  transform: translateX(-50%);
+  flex-direction: column-reverse;
+  align-items: center;
+  text-align: center;
   gap: 8px;
 }
-.link-label {
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: #f2efe8;
+
+.star-leader {
+  width: 24px;
+  height: 1px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, rgba(223, 181, 103, 0.72), rgba(223, 181, 103, 0.14));
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), background 260ms ease;
 }
-.link-zh {
+.star-node[data-align='left'] .star-leader {
+  background: linear-gradient(270deg, rgba(223, 181, 103, 0.72), rgba(223, 181, 103, 0.14));
+}
+.star-node[data-align='top'] .star-leader {
+  width: 1px;
+  height: 18px;
+  background: linear-gradient(0deg, rgba(223, 181, 103, 0.72), rgba(223, 181, 103, 0.14));
+}
+.star-node:hover .star-leader,
+.star-node:focus-visible .star-leader,
+.star-node[data-focused='true'] .star-leader {
+  width: 38px;
+  background: linear-gradient(90deg, #f2ca7a, rgba(242, 202, 122, 0.45));
+}
+.star-node[data-align='left']:hover .star-leader,
+.star-node[data-align='left']:focus-visible .star-leader,
+.star-node[data-align='left'][data-focused='true'] .star-leader {
+  background: linear-gradient(270deg, #f2ca7a, rgba(242, 202, 122, 0.45));
+}
+.star-node[data-align='top']:hover .star-leader,
+.star-node[data-align='top']:focus-visible .star-leader,
+.star-node[data-align='top'][data-focused='true'] .star-leader {
+  width: 1px;
+  height: 26px;
+  background: linear-gradient(0deg, #f2ca7a, rgba(242, 202, 122, 0.45));
+}
+
+.star-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-shadow: 0 2px 18px rgba(4, 6, 12, 0.96), 0 0 8px rgba(4, 6, 12, 0.9);
+}
+.star-code {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(223, 181, 103, 0.78);
+  transition: color 240ms ease;
+}
+.star-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.star-node[data-align='left'] .star-main {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+.star-node[data-align='top'] .star-main {
+  justify-content: center;
+}
+.star-label {
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 1.42vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  color: #f4f1ea;
+  transition: color 240ms ease, letter-spacing 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.star-arrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: rgba(223, 181, 103, 0.65);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), color 240ms ease;
+}
+.star-zh {
   font-family: var(--font-cjk);
   font-size: 11px;
-  color: rgba(242, 239, 232, 0.52);
+  letter-spacing: 0.14em;
+  color: rgba(242, 239, 232, 0.56);
+  transition: color 240ms ease;
 }
+.star-node:hover .star-label,
+.star-node:focus-visible .star-label,
+.star-node[data-focused='true'] .star-label {
+  color: #ffffff;
+  letter-spacing: 0.055em;
+}
+.star-node:hover .star-code,
+.star-node:focus-visible .star-code,
+.star-node[data-focused='true'] .star-code {
+  color: #f4cb7c;
+}
+.star-node:hover .star-zh,
+.star-node:focus-visible .star-zh,
+.star-node[data-focused='true'] .star-zh {
+  color: rgba(242, 239, 232, 0.88);
+}
+.star-node:hover .star-arrow,
+.star-node:focus-visible .star-arrow,
+.star-node[data-focused='true'] .star-arrow {
+  color: #f4cb7c;
+  transform: translate(3px, -3px);
+}
+
+/* 底部极简天体坐标信息栏 */
 .footer-metadata {
+  position: absolute;
+  left: max(28px, calc(env(safe-area-inset-left) + 18px));
+  right: max(28px, calc(env(safe-area-inset-right) + 18px));
+  bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-top: 24px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  color: rgba(242, 239, 232, 0.52);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: rgba(242, 239, 232, 0.48);
+  text-shadow: 0 2px 14px rgba(4, 6, 12, 0.92);
+  pointer-events: none;
 }
-.fallback-emblem { width: 58px; height: auto; margin: 0 auto 24px; }
+.footer-readout {
+  color: rgba(223, 181, 103, 0.68);
+  transition: color 240ms ease;
+}
+.footer-readout[data-active='true'] {
+  color: #f5cd7e;
+}
+
+/* 无 WebGL 降级静态品牌头 */
+.footer-fallback-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.fallback-emblem { width: 54px; height: auto; margin-bottom: 20px; }
+.footer-wordmark {
+  width: min(100%, 460px);
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 0 28px rgba(226, 186, 109, 0.18));
+}
 
 /* ================= SCROLL HINT & CUSTOM CURSOR ================= */
 #scroll-hint {
@@ -803,7 +959,78 @@ html.is-fallback, body.is-fallback, .is-fallback #stage {
 .is-fallback #universe, .is-fallback #audio-toggle, .is-fallback #cinema-progress,
 .is-fallback #editorial-layer, .is-fallback #gallery-whisper, .is-fallback #scroll-hint,
 .is-fallback #scroll-track, .is-fallback #cursor { display: none; }
-.is-fallback #footer-scene { position: relative; min-height: 100vh; opacity: 1 !important; pointer-events: auto; }
+.is-fallback #footer-scene {
+  position: relative;
+  min-height: 100vh;
+  opacity: 1 !important;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 28px;
+}
+.is-fallback .footer-signature {
+  width: min(680px, 100%);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.is-fallback .footer-kicker { position: static; margin-bottom: 24px; }
+.is-fallback .footer-tagline { position: static; transform: none; margin: 6px 0 32px; }
+.is-fallback .footer-links {
+  position: static;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(223, 181, 103, 0.22);
+  pointer-events: auto;
+}
+.is-fallback .star-node {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  transform: none !important;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 6px;
+  border-bottom: 1px solid rgba(223, 181, 103, 0.14);
+}
+.is-fallback .star-reticle {
+  position: static;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border: 0;
+  background: #dfb567;
+  box-shadow: 0 0 10px rgba(223, 181, 103, 0.6);
+}
+.is-fallback .star-reticle::before,
+.is-fallback .star-reticle::after,
+.is-fallback .star-leader { display: none; }
+.is-fallback .star-arm {
+  position: static;
+  transform: none !important;
+  flex: 1;
+  padding: 0;
+  flex-direction: row !important;
+  align-items: center !important;
+  text-align: left !important;
+}
+.is-fallback .star-meta {
+  width: 100%;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.is-fallback .star-code { min-width: 96px; }
+.is-fallback .star-main { flex: 1; justify-content: space-between !important; flex-direction: row !important; order: 2; }
+.is-fallback .star-zh { order: 1; min-width: 78px; color: rgba(242, 239, 232, 0.56); }
+.is-fallback .footer-metadata { position: static; width: 100%; margin-top: 28px; }
+.is-fallback .footer-readout { display: none; }
 .no-script { position: fixed; z-index: 99; inset: 42% 24px auto; text-align: center; color: #1c1915; font-size: 14px; }
 
 /* ================= RESPONSIVE ================= */
@@ -845,15 +1072,89 @@ html.is-fallback, body.is-fallback, .is-fallback #stage {
 
   #gallery-overlay { align-items: flex-end; justify-content: center; padding: 20px; }
   .gallery-panel { width: 100%; padding: 22px 20px; }
-  .footer-signature { width: 100%; }
-  .footer-kicker { font-size: 9px; margin-bottom: 14px; }
-  .footer-wordmark-wrap { max-width: 340px; }
-  .footer-tagline { font-size: 15px; margin-top: 10px; }
-  .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 22px; }
-  .footer-links a { min-height: 68px; padding: 12px 14px; }
-  .footer-links a[data-kind='project'] { grid-column: span 2; }
-  .link-zh { display: none; }
-  .footer-metadata { font-size: 9.5px; margin-top: 16px; }
+
+  /* 移动端终章：上方 32% 留给 3D 金属 Axis 与银河，下方切换为极简无框发丝目录（零灰底方块） */
+  #footer-scene {
+    padding: max(20px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom));
+  }
+  .footer-signature {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-top: 30vh;
+  }
+  .footer-kicker {
+    top: max(20px, calc(env(safe-area-inset-top) + 12px));
+    left: 20px;
+    font-size: 8.5px;
+  }
+  .footer-tagline {
+    position: static;
+    transform: none;
+    text-align: center;
+    white-space: normal;
+    font-size: 14.5px;
+    margin: 0 0 18px;
+  }
+  .footer-links {
+    position: static;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid rgba(223, 181, 103, 0.22);
+    pointer-events: auto;
+  }
+  .star-node {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    transform: none !important;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 2px;
+    border-bottom: 1px solid rgba(223, 181, 103, 0.14);
+  }
+  .star-reticle {
+    position: static;
+    width: 5px;
+    height: 5px;
+    flex-shrink: 0;
+    border: 0;
+    background: #dfb567;
+    box-shadow: 0 0 8px rgba(223, 181, 103, 0.65);
+  }
+  .star-reticle::before,
+  .star-reticle::after,
+  .star-leader { display: none; }
+  .star-arm {
+    position: static;
+    transform: none !important;
+    flex: 1;
+    padding: 0;
+    flex-direction: row !important;
+    align-items: center !important;
+    text-align: left !important;
+  }
+  .star-meta {
+    width: 100%;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .star-code { font-size: 8.5px; min-width: 74px; letter-spacing: 0.14em; }
+  .star-main { flex: 1; justify-content: space-between !important; flex-direction: row !important; }
+  .star-label { font-size: 17px; }
+  .star-zh { display: none; }
+  .footer-metadata {
+    position: static;
+    margin-top: 18px;
+    font-size: 8.5px;
+    justify-content: space-between;
+  }
+  .footer-readout, .footer-sub { display: none; }
 }
 
 @media (pointer: coarse) {

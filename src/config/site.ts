@@ -77,6 +77,7 @@ export const site = {
     classicalPantheon: '/v2/classical-pantheon.webp',
     frescoVitruvian: '/v2/renaissance-vitruvian.webp',
     frescoCellarius: '/v2/renaissance-cellarius.webp',
+    milkyWay: '/v2/milky-way.webp',
     davidGlb: '/v2/models/david.glb',
     davidNormal: '/v2/models/david-normal.webp',
     davidAo: '/v2/models/david-ao.webp',

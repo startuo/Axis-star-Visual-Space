@@ -36,8 +36,8 @@
 | **Opening & Act I**<br/>`ORIGIN` · 古典原点 | <img src="docs/preview/01-hero-seraph.webp" width="380" alt="Act I" /> | 暗调黄金中轴开闸加载仪式同步触发 3D 云海升腾推镜；真 3D 精修胜利女神矗立于 1:1 新版 3D 倒角金属 Axis 圣环与皮拉内西万神殿柱廊之间。 |
 | **Transition**<br/>`MORPH` · 粒子形变 | <img src="docs/preview/02-seraph-morph.webp" width="380" alt="Morph" /> | 零新增下载体积实时采样 42,000 点胜利女神 3D 表面，羽翼燃金风化为巴洛克黄金粒子旋涡，伴随加速穿云镜头在半空逆向结晶凝聚为大卫实体（支持双向可逆滚动）。 |
 | **Act II**<br/>`DAVID` · 大卫凝视 | <img src="docs/preview/03-david-orbit.webp" width="380" alt="Act II" /> | 丹麦国家美术馆（SMK）10 万面真 3D 扫描《米开朗基罗大卫头像》（Meshopt 量化压缩至 `0.80 MB` + 2K 法线/AO）执行 140° 电影级绕飞，背景融汇万神殿藻井与 1660 鎏金天球星图。 |
-| **Act III**<br/>`ECLIPSE` · 创世日蚀 | <img src="docs/preview/04-eclipse-cosmos.webp" width="380" alt="Act III" /> | 大卫二次风化为星流；米开朗基罗《创造亚当》真迹双手在 3D Axis 圣环中心 1mm 处引爆炙烈日冕，由暖古铜人文暗殿骤然跃迁入深冷黑曜石星海。 |
-| **Act IV & V**<br/>`ARCHIVE` & `CONNECT` | <img src="docs/preview/05-constellation.webp" width="380" alt="Act V" /> | 第四幕全屏无常驻文字悬浮 6 幅 WebGL 弯曲画廊与深空黑洞引力场（支持点击平滑推镜鉴赏）；第五幕归位 Axis Wordmark 与七星星座 7 个真实外链瑞士网格。 |
+| **Act III**<br/>`ECLIPSE` · 创世日蚀 | <img src="docs/preview/04-eclipse-cosmos.webp" width="380" alt="Act III" /> | 大卫二次风化为星流；经外绘补全的米开朗基罗《创造亚当》完整双臂自画面左右边缘伸出，在 3D Axis 圣环中心 1mm 处引爆炙烈日冕，由暖古铜人文暗殿骤然跃迁入深空银河。 |
+| **Act IV & V**<br/>`ARCHIVE` & `CONNECT` | <img src="docs/preview/05-constellation.webp" width="380" alt="Act V" /> | 第四幕在 ESO 实拍深空银河前悬浮 6 幅 WebGL 弯曲画廊与黑洞引力场；第五幕收束为真 3D 倒角金属 `Axis` 字标（含弧尖北极星扫光）与 7 颗无界交互式天球星图坐标。 |
 
 ---
 
@@ -46,7 +46,7 @@
 - **统一 WebGL2 渲染管线**：`Three.js` + `postprocessing`（Selective Bloom + Vignette + ACES Filmic ToneMapping + 桌面端线性浮点色彩空间校正）+ `Lenis` 物理惯性滚动 + `GSAP` 遮罩排版揭示与微磁吸触感 + Web Audio 大教堂卷积混响空间声景。
 - **两级渐进式流式加载 & 零运行时外链**：
   - 首屏仅阻塞第一幕核心资产（约 `2.7 MB`）即可极速开闸，Act II–IV 大卫雕塑、粒子点云与 6 幅画廊在后台静默流式挂载并支持单资源故障隔离；
-  - Vite 按 `three-core` / `three-addons` / `postfx` / `motion` / `index` 精细分包，业务主包仅 `37.6 kB` gzip；
+  - Vite 按 `three-core` / `three-addons` / `postfx` / `motion` / `index` 精细分包，业务主包仅 `42.2 kB` gzip；
   - `david.glb`：`11.35 MB` 10 万面 OBJ → Meshopt + Quantize 压缩至 **`0.80 MB`**；
   - `seraph.glb`：`14.5 MB` FBX 经保边 Taubin 平滑降噪 → Meshopt 压缩至 **`1.38 MB`**；
   - 全部字体子集（`Cormorant Garamond` / `Noto Serif SC` / `JetBrains Mono` / `Inter`）、公有领域古典壁画、画廊影像、OG 分享封面与 3D 模型 100% 本地自托管，运行时 `0` 外部网络请求。
@@ -74,11 +74,11 @@ axis-star/
 │   ├── config/                     # site.ts / timeline.ts / gallery.ts / quality.ts
 │   ├── director/                   # ScrollDirector.ts (Lenis) / CameraDirector.ts (五幕运镜)
 │   ├── interaction/                # PointerController.ts (微视差与深空黑洞引力输入)
-│   ├── scene/                      # Stage / ClassicalTemple / AxisEmblem3D / SeraphSculpture /
-│   │                               # DavidStage / EclipseHands / CosmicParticles / StarfieldGallery /
-│   │                               # ConstellationStage / PostPipeline / MarbleShader / GLSL shaders
+│   ├── scene/                      # Stage / ClassicalTemple / AxisEmblem3D / AxisWordmark3D /
+│   │                               # SeraphSculpture / DavidStage / EclipseHands / CosmicParticles /
+│   │                               # StarfieldGallery / ConstellationStage / PostPipeline / shaders
 │   └── ui/                         # Loader / ChapterHud / GalleryOverlay / Footer / CustomCursor
-├── CHANGELOG.md                    # 完整语义化版本演进日志（V1.0 -> V2.4）
+├── CHANGELOG.md                    # 完整语义化版本演进日志（V1.0 -> V2.5）
 └── docs/                           # 架构说明、QA 记录与 README 实拍预览图
 ```
 
@@ -119,7 +119,7 @@ npm run test:v2         # Playwright 全视口视觉、交互、零外链与性�
 
 在 Windows / Headless Edge 158 下运行 `npm run test:v2` 实测结果：
 
-- **渲染帧率（1440×900，60 帧实采）**：**`165.1 FPS`**（中位帧耗时 `6.1 ms` / P95 `6.2 ms`）
+- **渲染帧率（1440×900，60 帧实采）**：**`165.1 FPS`**（中位帧耗时 `6.1 ms` / P95 `6.1 ms`）
 - **多视口回归**：`1440×900` / `1920×1080` / `390×844` × 10 关键帧 `0` 横向溢出、`0` 控制台报错、`0` 运行时外部请求
 - **交互与健壮性**：黑洞引力场强度 `0.919`、画廊鉴赏态打开/关闭、反向滚动显存无泄漏与昼夜变量复位、7 个外链完整度与安全属性校验及 `?fallback=1` 全部通过（`failures: []`）。
 

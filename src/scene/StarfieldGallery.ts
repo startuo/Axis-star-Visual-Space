@@ -193,10 +193,10 @@ export class StarfieldGallery {
       this.hoverValues[i] += ((isHovered ? 1 : 0) - this.hoverValues[i]) * damp;
       this.focusValues[i] += ((isFocused ? 1 : 0) - this.focusValues[i]) * damp;
 
-      // 移动端收紧单卡可见纵深窗（宽 ~3.0 严格小于卡距 3.8），彻底杜绝 390px 竖屏双卡重叠！
+      // 移动端收紧单卡可见纵深窗（宽 ~3.45 严格小于卡距 3.8），彻底杜绝双卡重叠并保证主卡满不透明度不透出银河
       const dz = camera.position.z - mesh.position.z;
       const distFade = mobile
-        ? smooth(3.9, 5.1, dz) * (1 - smooth(6.9, 8.1, dz))
+        ? smooth(3.2, 4.1, dz) * (1 - smooth(6.6, 7.6, dz))
         : smooth(1.6, 3.8, dz) * (1 - smooth(18.5, 25.0, dz));
       const focusDim = this.focusedIndex >= 0 ? (isFocused ? 1.0 : 0.14) : 1.0;
       const opacity = (isFocused ? 1.0 : this.windowAlpha * distFade) * focusDim;

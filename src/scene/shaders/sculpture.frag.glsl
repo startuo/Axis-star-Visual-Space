@@ -11,6 +11,7 @@ uniform float uDissolve;
 uniform float uTime;
 uniform float uRimBoost;
 uniform float uIsHand;
+uniform float uArmSide;
 
 varying vec2 vUv;
 varying float vDepth;
@@ -50,8 +51,8 @@ void main() {
   vec4 tex = texture2D(uMap, uv);
   if (tex.a < 0.015) discard;
 
-  // 2. 边缘白边去溢色（彻底消除绿幕抠图在日蚀/暗底下的 1px 亮灰边）
-  float cleanAlpha = smoothstep(0.10, 0.62, tex.a);
+  // 2. 边缘白边去溢色（柔和保留抗锯齿轮廓同时杜绝暗底 1px 亮灰边）
+  float cleanAlpha = smoothstep(0.04, 0.55, tex.a);
   if (cleanAlpha < 0.01) discard;
   vec3 baseColor = tex.rgb;
   // 半透明边缘略微压暗暖化，绝不泛冷白
@@ -99,7 +100,15 @@ void main() {
     col += vec3(1.35, 1.02, 0.52) * burnEdge * 1.35;
   }
 
-  float finalAlpha = cleanAlpha * uOpacity * dissolveAlpha;
+  // 5. 超宽屏外臂端柔和雾化消融（在 cleanAlpha 之后执行，确保 21:9/32:9 也永不出现硬垂直切线）
+  float armOuterFade = 1.0;
+  if (uArmSide < -0.5) {
+    armOuterFade = smoothstep(0.0, 0.12, vUv.x);
+  } else if (uArmSide > 0.5) {
+    armOuterFade = smoothstep(0.0, 0.12, 1.0 - vUv.x);
+  }
+
+  float finalAlpha = cleanAlpha * uOpacity * dissolveAlpha * armOuterFade;
   if (finalAlpha < 0.01) discard;
   gl_FragColor = vec4(col, finalAlpha);
 }

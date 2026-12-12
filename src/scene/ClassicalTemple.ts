@@ -132,6 +132,7 @@ export class ClassicalTemple {
   private readonly vitruvianPlate: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly godRays: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly blankCelTexture: DataTexture;
+  private readonly blankSkyTexture: DataTexture;
 
   constructor(textures: TempleEnvironmentTextures) {
     textures.paper.wrapS = RepeatWrapping;
@@ -142,9 +143,11 @@ export class ClassicalTemple {
     textures.classicalLouvre.colorSpace = SRGBColorSpace;
     textures.frescoVitruvian.colorSpace = SRGBColorSpace;
 
-    // 未加载完第二幕贴图前的 1x1 占位纹理（纯白使 celLine = 0，零杂色闪烁）
+    // 未加载完第二幕/深空贴图前的 1x1 占位纹理（零杂色闪烁）
     this.blankCelTexture = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat, UnsignedByteType);
     this.blankCelTexture.needsUpdate = true;
+    this.blankSkyTexture = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat, UnsignedByteType);
+    this.blankSkyTexture.needsUpdate = true;
 
     if (textures.classicalPantheon) textures.classicalPantheon.colorSpace = SRGBColorSpace;
     if (textures.frescoCellarius) textures.frescoCellarius.colorSpace = SRGBColorSpace;
@@ -162,8 +165,10 @@ export class ClassicalTemple {
           uLouvre: { value: textures.classicalLouvre },
           uPantheon: { value: textures.classicalPantheon ?? textures.classicalPiranesi },
           uCellarius: { value: textures.frescoCellarius ?? this.blankCelTexture },
+          uMilkyWay: { value: this.blankSkyTexture },
           uTime: { value: 0 },
           uEclipse: { value: 0 },
+          uCosmosProgress: { value: 0 },
           uDavidBlend: { value: 0 },
           uMorphAmber: { value: 0 },
           uLinearize: { value: 1 },
@@ -264,12 +269,14 @@ export class ClassicalTemple {
     this.backdrop.scale.set(halfW * 2.1, halfH * 2.1, 1);
 
     const eclipse = smoother(timeline.eclipse[0], timeline.eclipse[1], progress);
+    const cosmosProgress = smoother(0.56, 1.0, progress);
     const davidBlend = smoother(0.19, 0.28, progress);
     const morphAmber = bell(0.165, 0.215, 0.245, 0.288, progress);
     const lin = postProcessing ? 1 : 0;
     const bu = this.backdrop.material.uniforms;
     bu.uTime.value = reducedMotion ? 0 : time;
     bu.uEclipse.value = eclipse;
+    bu.uCosmosProgress.value = cosmosProgress;
     bu.uDavidBlend.value = davidBlend;
     bu.uMorphAmber.value = morphAmber;
     bu.uLinearize.value = lin;
@@ -303,7 +310,7 @@ export class ClassicalTemple {
     this.godRays.lookAt(camera.position);
   }
 
-  attachDeferred(pantheon?: Texture, cellarius?: Texture): void {
+  attachDeferred(pantheon?: Texture, cellarius?: Texture, milkyWay?: Texture): void {
     const u = this.backdrop.material.uniforms;
     if (pantheon) {
       pantheon.colorSpace = SRGBColorSpace;
@@ -312,6 +319,10 @@ export class ClassicalTemple {
     if (cellarius) {
       cellarius.colorSpace = SRGBColorSpace;
       u.uCellarius.value = cellarius;
+    }
+    if (milkyWay) {
+      milkyWay.colorSpace = SRGBColorSpace;
+      u.uMilkyWay.value = milkyWay;
     }
   }
 
@@ -327,5 +338,6 @@ export class ClassicalTemple {
     this.godRays.geometry.dispose();
     this.godRays.material.dispose();
     this.blankCelTexture.dispose();
+    this.blankSkyTexture.dispose();
   }
 }

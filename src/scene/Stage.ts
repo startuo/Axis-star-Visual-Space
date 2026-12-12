@@ -22,6 +22,7 @@ import { EclipseHands } from './EclipseHands';
 import { CosmicParticles } from './CosmicParticles';
 import { StarfieldGallery } from './StarfieldGallery';
 import { ConstellationStage } from './ConstellationStage';
+import { AxisWordmark3D } from './AxisWordmark3D';
 import { PostPipeline } from './PostPipeline';
 
 /** 第一阶段首屏必载资产（仅 Act I 必需资源 ~2.7 MB，保障极速开闸） */
@@ -37,6 +38,7 @@ export interface InitialStageAssets {
 export interface DeferredStageAssets {
   classicalPantheon?: Texture;
   frescoCellarius?: Texture;
+  milkyWay?: Texture;
   davidGeometry?: BufferGeometry;
   davidNormal?: Texture;
   davidAo?: Texture;
@@ -61,6 +63,7 @@ export class Stage {
   readonly particles: CosmicParticles;
   readonly gallery: StarfieldGallery;
   readonly constellation: ConstellationStage;
+  readonly wordmark: AxisWordmark3D;
   readonly post: PostPipeline;
   readonly gpu?: GpuTimer;
 
@@ -115,6 +118,7 @@ export class Stage {
     this.particles = new CosmicParticles(assets.seraphGeometry, quality.settings.particleCount);
     this.gallery = new StarfieldGallery();
     this.constellation = new ConstellationStage();
+    this.wordmark = new AxisWordmark3D();
 
     this.scene.add(
       this.temple.backdrop,
@@ -126,6 +130,7 @@ export class Stage {
       this.particles.object,
       this.gallery.group,
       this.constellation.group,
+      this.wordmark.group,
     );
 
     this.post = new PostPipeline(renderer, this.scene, this.cameraDirector.camera);
@@ -136,7 +141,7 @@ export class Stage {
   }
 
   attachDeferredAssets(deferred: DeferredStageAssets): void {
-    this.temple.attachDeferred(deferred.classicalPantheon, deferred.frescoCellarius);
+    this.temple.attachDeferred(deferred.classicalPantheon, deferred.frescoCellarius, deferred.milkyWay);
     if (deferred.davidGeometry && deferred.davidNormal && deferred.davidAo) {
       this.david.attachModel(deferred.davidGeometry, deferred.davidNormal, deferred.davidAo);
     }
@@ -167,6 +172,7 @@ export class Stage {
   setHoveredLink(index: number): void {
     const [bx, by] = this.constellation.setHoveredLink(index);
     this.cameraDirector.setLinkBias(bx, by);
+    this.wordmark.setStarFocus(bx, by, index >= 0);
   }
 
   hitTestGallery(ndcX: number, ndcY: number): number {
@@ -241,6 +247,8 @@ export class Stage {
       q.mobile,
     );
     this.constellation.update(progress, time, dt, q.dpr, reducedMotion);
+    this.constellation.projectToScreen(cam, time, reducedMotion);
+    this.wordmark.update(progress, time, dt, pointerX, pointerY, q.dpr, q.mobile, reducedMotion);
 
     const cosmosReady = smoother(0.58, 0.65, progress);
     const gate = !q.mobile && !reducedMotion && pointerActive && !overDom
@@ -289,6 +297,7 @@ export class Stage {
     this.particles.dispose();
     this.gallery.dispose();
     this.constellation.dispose();
+    this.wordmark.dispose();
     this.post.dispose();
     this.envTarget.dispose();
     this.gpu?.dispose();

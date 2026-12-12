@@ -14,9 +14,26 @@ import { clamp, smooth, smoother, timeline } from '../config/timeline';
 import sculptureVert from './shaders/sculpture.vert.glsl?raw';
 import sculptureFrag from './shaders/sculpture.frag.glsl?raw';
 
+// 经 Nano Banana 外绘延展后的完整双臂贴图像素比例与指尖锚点（确保 16:9 / 16:10 / 竖屏全幅无截断）
+const LEFT_TEX_W = 1319;
+const LEFT_TEX_H = 475;
+const RIGHT_TEX_W = 1311;
+const RIGHT_TEX_H = 638;
+
+const LEFT_W = 4.68;
+const LEFT_H = LEFT_W * (LEFT_TEX_H / LEFT_TEX_W);
+const RIGHT_W = 4.65;
+const RIGHT_H = RIGHT_W * (RIGHT_TEX_H / RIGHT_TEX_W);
+
+// 指尖相对平面中心的偏移量，用于在临界点精准对齐中心黄金火花 (0, 0.06)
+const LEFT_TIP_LOCAL_X = (0.9879 - 0.5) * LEFT_W;
+const LEFT_TIP_LOCAL_Y = (0.6021 - 0.5) * LEFT_H;
+const RIGHT_TIP_LOCAL_X = (0.0114 - 0.5) * RIGHT_W;
+const RIGHT_TIP_LOCAL_Y = (0.3197 - 0.5) * RIGHT_H;
+
 /**
- * 第三幕高潮：米开朗基罗《创造亚当》1512 真迹高精度左右手
- * V2.4 支持后台渐进流式挂载纹理（首屏零阻塞）
+ * 第三幕高潮：米开朗基罗《创造亚当》完整双臂延伸版（零画面截断 + 1mm 黄金火花临界）
+ * V2.4+ 支持后台渐进流式挂载与超宽屏外缘柔雾消融
  */
 export class EclipseHands {
   readonly group = new Group();
@@ -36,7 +53,7 @@ export class EclipseHands {
       const ny = (y / (size - 1) - 0.5) * 2;
       for (let x = 0; x < size; x++) {
         const nx = (x / (size - 1) - 0.5) * 2;
-        const d = clamp(1 - Math.sqrt(nx * nx * 0.45 + ny * ny * 0.95) * 0.85, 0.08, 1);
+        const d = clamp(1 - Math.sqrt(nx * nx * 0.35 + ny * ny * 0.95) * 0.82, 0.12, 1);
         const v = Math.round(d * 255);
         const idx = (y * size + x) * 4;
         data[idx] = v;
@@ -48,18 +65,13 @@ export class EclipseHands {
     this.neutralDepth = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
     this.neutralDepth.needsUpdate = true;
 
-    const leftW = 2.45;
-    const leftH = leftW * (357 / 665);
-    const rightW = 2.48;
-    const rightH = rightW * (382 / 676);
-
     this.leftMesh = new Mesh(
-      new PlaneGeometry(leftW, leftH, 32, 20),
-      this.createHandMaterial(this.placeholderTex, 665, 357),
+      new PlaneGeometry(LEFT_W, LEFT_H, 40, 20),
+      this.createHandMaterial(this.placeholderTex, LEFT_TEX_W, LEFT_TEX_H, -1),
     );
     this.rightMesh = new Mesh(
-      new PlaneGeometry(rightW, rightH, 32, 20),
-      this.createHandMaterial(this.placeholderTex, 676, 382),
+      new PlaneGeometry(RIGHT_W, RIGHT_H, 40, 20),
+      this.createHandMaterial(this.placeholderTex, RIGHT_TEX_W, RIGHT_TEX_H, 1),
     );
     this.leftMesh.renderOrder = 5;
     this.rightMesh.renderOrder = 5;
@@ -77,7 +89,7 @@ export class EclipseHands {
     this.ready = true;
   }
 
-  private createHandMaterial(map: Texture, w: number, h: number): ShaderMaterial {
+  private createHandMaterial(map: Texture, w: number, h: number, armSide: -1 | 1): ShaderMaterial {
     return new ShaderMaterial({
       vertexShader: sculptureVert,
       fragmentShader: sculptureFrag,
@@ -91,13 +103,14 @@ export class EclipseHands {
         uPointer: { value: new Vector2() },
         uDepthScale: { value: 0.14 },
         uBreath: { value: 0 },
-        uParallaxStrength: { value: 0.015 },
+        uParallaxStrength: { value: 0.012 },
         uOpacity: { value: 0 },
         uEclipse: { value: 0 },
         uDissolve: { value: 0 },
         uTime: { value: 0 },
         uRimBoost: { value: 0.5 },
         uIsHand: { value: 1 },
+        uArmSide: { value: armSide },
       },
     });
   }
@@ -123,14 +136,19 @@ export class EclipseHands {
     this.group.visible = opacity > 0.005;
     if (!this.group.visible) return;
 
-    const scale = mobile ? 0.66 : 1.02;
-    const startOffset = mobile ? 2.6 : 3.7;
-    const finalOffset = mobile ? 0.86 : 1.32;
-    const xDist = startOffset + (finalOffset - startOffset) * converge;
+    const scale = mobile ? 0.62 : 1.0;
+    const sparkGap = mobile ? 0.08 : 0.11;
+    const sparkY = 0.06;
+    const slideOffset = (mobile ? 1.85 : 2.55) * (1 - converge);
 
     const idleY = reducedMotion ? 0 : Math.sin(time * 0.85) * 0.025;
-    this.leftMesh.position.set(-xDist, 0.06 + idleY, 0.18);
-    this.rightMesh.position.set(xDist, 0.03 - idleY, 0.18);
+    const leftX = -(sparkGap + LEFT_TIP_LOCAL_X * scale + slideOffset);
+    const leftY = sparkY - LEFT_TIP_LOCAL_Y * scale + idleY;
+    const rightX = sparkGap - RIGHT_TIP_LOCAL_X * scale + slideOffset;
+    const rightY = sparkY - RIGHT_TIP_LOCAL_Y * scale - idleY;
+
+    this.leftMesh.position.set(leftX, leftY, 0.18);
+    this.rightMesh.position.set(rightX, rightY, 0.18);
     this.leftMesh.scale.setScalar(scale);
     this.rightMesh.scale.setScalar(scale);
 

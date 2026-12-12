@@ -5,8 +5,10 @@ uniform sampler2D uPiranesi;
 uniform sampler2D uLouvre;
 uniform sampler2D uPantheon;
 uniform sampler2D uCellarius;
+uniform sampler2D uMilkyWay;
 uniform float uTime;
 uniform float uEclipse;
+uniform float uCosmosProgress;
 uniform float uDavidBlend;
 uniform float uMorphAmber;
 uniform float uLinearize;
@@ -121,13 +123,46 @@ void main() {
   // 桌面端启用线性浮点 PostPipeline 时，将 sRGB 调色后的暗调古典色精准转入线性空间，彻底根治灰雾提亮！
   classicalCol = mix(classicalCol, pow(max(classicalCol, vec3(0.0)), vec3(2.2)), uLinearize);
 
-  // 4. 深空冷调黑曜石星夜基底（与前面温暖深沉的人文暗棕形成强烈冷暖色温反差！）
-  vec3 nightDeep = vec3(0.006, 0.008, 0.015);
-  vec3 nightNebula = vec3(0.020, 0.027, 0.052);
-  vec3 nightGoldDust = vec3(0.082, 0.058, 0.028);
+  // 4. 深空银河实拍星海基底（深靛黑曜石虚空 + 暖琥珀银心尘埃带，呼应前三幕古典暖金，绝不廉价发紫）
+  vec3 nightDeep = vec3(0.005, 0.007, 0.014);
+  vec3 nightNebula = vec3(0.022, 0.032, 0.062);
+  float cosmosEase = smoothstep(0.0, 1.0, uCosmosProgress);
+
+  // 银河主带以约 -22° 对角斜铺，随第四幕画廊推进至终章缓慢缩放微旋
+  float ang = -0.38 + cosmosEase * 0.07;
+  float ca = cos(ang);
+  float sa = sin(ang);
+  vec2 mwP = (uv - 0.5) * vec2(uAspect / 1.7778, 1.0);
+  mwP = mat2(ca, -sa, sa, ca) * mwP;
+  float mwScale = mix(1.16, 0.94, cosmosEase);
+  vec2 mwUv = mwP * mwScale + vec2(0.50 - cosmosEase * 0.04, 0.50 + cosmosEase * 0.02)
+    + vec2(uTime * 0.0022, -uTime * 0.0012) - uPointer * 0.024;
+  vec2 mwSampleUv = clamp(mwUv, vec2(0.01), vec2(0.99));
+
+  vec3 mwRaw = texture2D(uMilkyWay, mwSampleUv).rgb;
+  float mwLum = dot(mwRaw, vec3(0.299, 0.587, 0.114));
+  float mwWarm = clamp((mwRaw.r - mwRaw.b) * 1.9, 0.0, 1.0);
+
+  // 保留 ESO 实拍银河真实暗尘埃裂谷与星云颗粒，轻度统一至「深靛银灰 + 暖琥珀银心」色调
+  float mwMask = smoothstep(0.05, 0.78, mwLum);
+  vec3 mwNatural = mwRaw * vec3(1.06, 0.98, 0.94);
+  vec3 mwIndigo = vec3(0.11, 0.16, 0.30) * mwMask;
+  vec3 mwAmber = vec3(0.52, 0.33, 0.15) * pow(mwMask, 1.2) * (0.32 + mwWarm * 0.95);
+  vec3 mwCoreGlow = vec3(0.76, 0.56, 0.32) * pow(max(0.0, mwLum - 0.48), 2.0) * 0.65;
+  vec3 mwStylized = mwIndigo * 0.58 + mwAmber * 0.72 + mwCoreGlow;
+  vec3 mwGraded = mix(mwNatural, mwStylized, 0.42);
+
+  // 边缘自然衰减进深空黑曜石，确保第四幕画廊与第五幕星图坐标清晰不杂乱
+  float mwEdgeFade = smoothstep(0.0, 0.12, mwUv.x) * smoothstep(1.0, 0.88, mwUv.x)
+    * smoothstep(0.0, 0.12, mwUv.y) * smoothstep(1.0, 0.88, mwUv.y);
+  float mwStrength = mix(0.86, 1.15, cosmosEase) * mwEdgeFade;
+
   float nCloud = fbm(centered * 2.1 + vec2(-uTime * 0.008, uTime * 0.005));
-  vec3 nightCol = mix(nightDeep, nightNebula, smoothstep(0.42, 0.86, nCloud) * 0.48);
-  nightCol += nightGoldDust * pow(max(0.0, nCloud - 0.56), 2.4) * exp(-dist * 1.2) * 0.52;
+  vec3 nightCol = mix(nightDeep, nightNebula, smoothstep(0.42, 0.86, nCloud) * 0.38);
+  nightCol += mwGraded * mwStrength;
+  nightCol *= 1.0 - smoothstep(0.55, 1.48, dist) * 0.44;
+  // 桌面端线性浮点后处理同步线性化，锁死黑曜石暗尘埃带反差，杜绝发灰
+  nightCol = mix(nightCol, pow(max(nightCol, vec3(0.0)), vec3(2.2)), uLinearize);
 
   // 5. 径向日蚀过桥（暖古铜人文殿堂 -> 炙烈熔金日冕环 -> 深冷黑曜石星海）
   float edgeNoise = (c2 - 0.5) * 0.16;
