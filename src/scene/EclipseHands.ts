@@ -15,20 +15,21 @@ import sculptureVert from './shaders/sculpture.vert.glsl?raw';
 import sculptureFrag from './shaders/sculpture.frag.glsl?raw';
 
 /**
- * 第二幕高潮：米开朗基罗《创造亚当》1512 真迹高精度左右手
- * 从画幅两侧向中心黄金轴心逼近，停驻在指尖 1 毫米临界处引爆日蚀，随后化作星尘消散。
+ * 第三幕高潮：米开朗基罗《创造亚当》1512 真迹高精度左右手
+ * V2.4 支持后台渐进流式挂载纹理（首屏零阻塞）
  */
 export class EclipseHands {
   readonly group = new Group();
   private readonly leftMesh: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly rightMesh: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly neutralDepth: DataTexture;
+  private readonly placeholderTex: DataTexture;
+  private ready = false;
 
-  constructor(leftTex: Texture, rightTex: Texture) {
-    leftTex.colorSpace = SRGBColorSpace;
-    rightTex.colorSpace = SRGBColorSpace;
+  constructor(leftTex?: Texture, rightTex?: Texture) {
+    this.placeholderTex = new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, RGBAFormat, UnsignedByteType);
+    this.placeholderTex.needsUpdate = true;
 
-    // 柔和中心凸起的程序化深度贴图，使双臂也具备自然浮雕打光与边缘向内溶解层次
     const size = 64;
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
@@ -47,7 +48,6 @@ export class EclipseHands {
     this.neutralDepth = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
     this.neutralDepth.needsUpdate = true;
 
-    // 左右手比例按实际精切尺寸 (left: 665x357, right: 676x382)
     const leftW = 2.45;
     const leftH = leftW * (357 / 665);
     const rightW = 2.48;
@@ -55,15 +55,26 @@ export class EclipseHands {
 
     this.leftMesh = new Mesh(
       new PlaneGeometry(leftW, leftH, 32, 20),
-      this.createHandMaterial(leftTex, 665, 357),
+      this.createHandMaterial(this.placeholderTex, 665, 357),
     );
     this.rightMesh = new Mesh(
       new PlaneGeometry(rightW, rightH, 32, 20),
-      this.createHandMaterial(rightTex, 676, 382),
+      this.createHandMaterial(this.placeholderTex, 676, 382),
     );
     this.leftMesh.renderOrder = 5;
     this.rightMesh.renderOrder = 5;
     this.group.add(this.leftMesh, this.rightMesh);
+    this.group.visible = false;
+
+    if (leftTex && rightTex) this.attachTextures(leftTex, rightTex);
+  }
+
+  attachTextures(leftTex: Texture, rightTex: Texture): void {
+    leftTex.colorSpace = SRGBColorSpace;
+    rightTex.colorSpace = SRGBColorSpace;
+    this.leftMesh.material.uniforms.uMap.value = leftTex;
+    this.rightMesh.material.uniforms.uMap.value = rightTex;
+    this.ready = true;
   }
 
   private createHandMaterial(map: Texture, w: number, h: number): ShaderMaterial {
@@ -99,6 +110,10 @@ export class EclipseHands {
     reducedMotion: boolean,
     mobile: boolean,
   ): void {
+    if (!this.ready) {
+      this.group.visible = false;
+      return;
+    }
     const enter = smoother(timeline.handsEnter[0], timeline.handsEnter[1], progress);
     const converge = smoother(timeline.handsConverge[0], timeline.handsConverge[1], progress);
     const dissolve = smoother(timeline.handsDissolve[0], timeline.handsDissolve[1], progress);
@@ -139,5 +154,6 @@ export class EclipseHands {
     this.rightMesh.geometry.dispose();
     this.rightMesh.material.dispose();
     this.neutralDepth.dispose();
+    this.placeholderTex.dispose();
   }
 }

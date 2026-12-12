@@ -9,11 +9,13 @@ export interface GalleryItem {
   readonly note: string;
   readonly noteZh: string;
   readonly credit: string;
+  /** 可选作品直达链接：填入后点击鉴赏浮层将自动展示 VISIT ↗ 外链按钮 */
+  readonly url?: string;
 }
 
 /**
- * 第三幕星海画廊策展清单。
- * 替换为你自己的作品或摄影时，只需将图片放入 public/gallery/ 并修改此数组即可。
+ * 第四幕星海画廊策展清单。
+ * 替换为你自己的作品或摄影时，只需将图片放入 public/gallery/ 并修改此数组（可选填入 url）即可。
  */
 export const galleryItems: readonly GalleryItem[] = [
   {

@@ -42,16 +42,20 @@ async function waitReady(page, query = '?debug=1') {
   }, undefined, { timeout: 25000 });
   await page.addStyleTag({ content: '#debug { display: none !important; }' });
   if (query.includes('debug=1')) {
-    await page.waitForFunction(() => window.__AXIS_DEBUG__?.ready === true, undefined, { timeout: 15000 });
+    await page.waitForFunction(
+      () => window.__AXIS_DEBUG__?.ready === true && window.__AXIS_DEBUG__?.fullyLoaded === true,
+      undefined,
+      { timeout: 25000 },
+    );
   }
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(350);
 }
 
 async function seekAndSettle(page, progress) {
   await page.evaluate((p) => {
     window.__AXIS_DEBUG__?.seek(p);
   }, progress);
-  await page.waitForTimeout(550);
+  await page.waitForTimeout(650);
 }
 
 async function sampleFps(page, frames = 60) {
@@ -121,10 +125,23 @@ try {
       return route.continue();
     });
 
-    console.log(`QA V2.3 ${width}x${height}`);
+    console.log(`QA V2.4 ${width}x${height}`);
     await waitReady(page);
     const run = { width, height, errors, remoteRequests, frames: [] };
     report.runs.push(run);
+
+    // 校验 OG / Twitter 社交分享元数据与封面资源
+    if (width === 1440) {
+      const og = await page.evaluate(async () => {
+        const ogImg = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+        const twCard = document.querySelector('meta[name="twitter:card"]')?.getAttribute('content') || '';
+        const res = await fetch(ogImg);
+        return { ogImg, twCard, status: res.status, type: res.headers.get('content-type') || '' };
+      });
+      assert(og.ogImg.endsWith('/og-cover.jpg'), `1440: invalid og:image (${og.ogImg})`);
+      assert(og.twCard === 'summary_large_image', `1440: invalid twitter:card (${og.twCard})`);
+      assert(og.status === 200 && og.type.includes('image/jpeg'), `1440: og-cover.jpg fetch failed (${og.status}, ${og.type})`);
+    }
 
     // 验证顶栏与侧栏已彻底移除（沉浸无界）
     const chromeCheck = await page.evaluate(() => ({
@@ -138,6 +155,16 @@ try {
 
     for (const [label, p] of KEYFRAMES) {
       await seekAndSettle(page, p);
+      if (label === '04-gallery' && mobile) {
+        const whisper = await page.evaluate(() => {
+          const el = document.querySelector('#gallery-whisper');
+          return { visible: el?.dataset.visible, text: el?.textContent || '' };
+        });
+        assert(
+          whisper.visible === 'true' && whisper.text.includes('TAP TO INSPECT'),
+          `390/04-gallery: mobile gallery whisper missing (${JSON.stringify(whisper)})`,
+        );
+      }
       if (label === '05-footer' && !mobile) {
         await page.hover('#footer-scene a[data-link="blog-1"]');
         await page.waitForTimeout(350);

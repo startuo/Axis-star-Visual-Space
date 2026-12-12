@@ -1,11 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14100c" />
-    <meta name="description" content="AXIS-STAR — From classical art to cosmic execution. Personal interactive visual archive by STAR." />
+    <meta name="description" content="AXIS-STAR — From classical art to cosmic execution. 暗调人文古典 3D 互动个人视觉中转站。" />
+
+    <!-- Open Graph / Social Share Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AXIS-STAR" />
+    <meta property="og:title" content="AXIS-STAR — From Classical Form to Cosmos" />
+    <meta property="og:description" content="从古典艺术到宇宙星辰，从思考到实现。暗调佛罗伦萨雕塑光影、3D 粒子旋涡形变与深空星海七星坐标。" />
+    <meta property="og:image" content="/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AXIS-STAR — Winged Seraph sculpture framed by the 3D metallic Axis emblem inside a dark Florentine Pantheon" />
+    <meta property="og:locale" content="zh_CN" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AXIS-STAR — From Classical Form to Cosmos" />
+    <meta name="twitter:description" content="从古典艺术到宇宙星辰，从思考到实现。暗调人文古典 3D 互动个人视觉空间。" />
+    <meta name="twitter:image" content="/og-cover.jpg" />
+
     <link rel="icon" type="image/png" href="/assets/axis-alt.png" />
+    <link rel="apple-touch-icon" href="/assets/axis-alt.png" />
     <link rel="preload" href="/fonts/cormorant-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/cormorant-500.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/cormorant-italic-400.woff2" as="font" type="font/woff2" crossorigin />
@@ -28,6 +47,7 @@
       </button>
 
       <section id="editorial-layer" aria-live="polite"></section>
+      <div id="gallery-whisper" aria-live="polite" aria-hidden="true"></div>
       <nav id="cinema-progress" aria-label="Chapter progress"></nav>
 
       <aside id="gallery-overlay" aria-label="Artwork inspection" aria-hidden="true" inert></aside>

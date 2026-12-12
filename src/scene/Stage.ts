@@ -24,27 +24,31 @@ import { StarfieldGallery } from './StarfieldGallery';
 import { ConstellationStage } from './ConstellationStage';
 import { PostPipeline } from './PostPipeline';
 
-export interface StageAssets {
+/** 第一阶段首屏必载资产（仅 Act I 必需资源 ~2.7 MB，保障极速开闸） */
+export interface InitialStageAssets {
   temple: TempleEnvironmentTextures;
-  davidGeometry: BufferGeometry;
-  davidNormal: Texture;
-  davidAo: Texture;
   seraphGeometry: BufferGeometry;
   seraphAlbedo: Texture;
   seraphNormal: Texture;
   seraphRoughness: Texture;
-  adamLeft: Texture;
-  adamRight: Texture;
-  gallery: Texture[];
-  davidParticles: Float32Array;
-  handsParticles: Float32Array;
+}
+
+/** 第二阶段后台静默流式资产（Act II 大卫、Act III 双手与点云、Act IV 6 幅画廊） */
+export interface DeferredStageAssets {
+  classicalPantheon?: Texture;
+  frescoCellarius?: Texture;
+  davidGeometry?: BufferGeometry;
+  davidNormal?: Texture;
+  davidAo?: Texture;
+  adamLeft?: Texture;
+  adamRight?: Texture;
+  davidParticles?: Float32Array;
+  handsParticles?: Float32Array;
+  gallery?: (Texture | null)[];
 }
 
 /**
- * AXIS-STAR V2.2 无界互动电影舞台：
- * - 两段式加载揭幕同步 3D 升腾推镜与灯光点亮
- * - 第一、二幕支持 360° 自由拖曳相机公转环视两尊真 3D 雕塑
- * - 胜利女神 -> 大卫真 3D 粒子旋涡形变 + 巴洛克黄金时刻穿云绕飞
+ * AXIS-STAR V2.4 暗调人文古典统一 WebGL2 电影舞台（两级渐进式流式挂载）
  */
 export class Stage {
   readonly scene = new Scene();
@@ -66,6 +70,7 @@ export class Stage {
   private readonly rimLight: DirectionalLight;
   private readonly ambientLight: AmbientLight;
 
+  deferredReady = false;
   pointerStrength = 0;
   private pointerSpringVel = 0;
   private readonly pointerWorld = new Vector3();
@@ -76,7 +81,7 @@ export class Stage {
   constructor(
     readonly renderer: WebGLRenderer,
     readonly quality: QualityManager,
-    assets: StageAssets,
+    assets: InitialStageAssets,
     debug = false,
   ) {
     const envScene = new RoomEnvironment();
@@ -87,7 +92,7 @@ export class Stage {
     envScene.dispose();
     pmrem.dispose();
 
-    // 卡拉瓦乔式低环境光人文雕塑明暗布光：压低环境散射、强调高侧主光雕琢与暖金轮廓逆光
+    // 卡拉瓦乔式低环境光人文雕塑明暗布光
     this.ambientLight = new AmbientLight(0xe8d4b8, 0.13);
     this.keyLight = new DirectionalLight(0xffe9c7, 1.62);
     this.keyLight.position.set(-5.2, 5.6, 4.2);
@@ -105,15 +110,10 @@ export class Stage {
       assets.seraphNormal,
       assets.seraphRoughness,
     );
-    this.david = new DavidStage(assets.davidGeometry, assets.davidNormal, assets.davidAo);
-    this.hands = new EclipseHands(assets.adamLeft, assets.adamRight);
-    this.particles = new CosmicParticles(
-      assets.seraphGeometry,
-      assets.davidParticles,
-      assets.handsParticles,
-      quality.settings.particleCount,
-    );
-    this.gallery = new StarfieldGallery(assets.gallery);
+    this.david = new DavidStage();
+    this.hands = new EclipseHands();
+    this.particles = new CosmicParticles(assets.seraphGeometry, quality.settings.particleCount);
+    this.gallery = new StarfieldGallery();
     this.constellation = new ConstellationStage();
 
     this.scene.add(
@@ -133,6 +133,21 @@ export class Stage {
       this.gpu = new GpuTimer(renderer.getContext() as WebGL2RenderingContext);
     }
     this.resize();
+  }
+
+  attachDeferredAssets(deferred: DeferredStageAssets): void {
+    this.temple.attachDeferred(deferred.classicalPantheon, deferred.frescoCellarius);
+    if (deferred.davidGeometry && deferred.davidNormal && deferred.davidAo) {
+      this.david.attachModel(deferred.davidGeometry, deferred.davidNormal, deferred.davidAo);
+    }
+    if (deferred.adamLeft && deferred.adamRight) {
+      this.hands.attachTextures(deferred.adamLeft, deferred.adamRight);
+    }
+    this.particles.attachDeferred(deferred.davidParticles, deferred.handsParticles);
+    if (deferred.gallery?.length) {
+      this.gallery.attachTextures(deferred.gallery);
+    }
+    this.deferredReady = true;
   }
 
   resize(): void {
@@ -186,7 +201,6 @@ export class Stage {
       revealProgress,
     );
 
-    // 压暗环境光与补光，用高对比度卡拉瓦乔侧光+暖金轮廓逆光雕琢大理石人文质感
     const revealLight = 0.30 + 0.70 * smoother(0.0, 1.0, revealProgress);
     const eclipse = smoother(timeline.eclipse[0], timeline.eclipse[1], progress);
     const davidStageWeight = bell(0.22, 0.28, 0.42, 0.50, progress);
@@ -203,13 +217,11 @@ export class Stage {
     this.ambientLight.intensity = (0.13 - davidStageWeight * 0.04) * (1 - eclipse * 0.75) * revealLight;
     this.scene.environmentIntensity = (0.22 - davidStageWeight * 0.06) * (1 - eclipse * 0.55) * revealLight;
 
-    // 计算黑洞指针引力场世界坐标
     this.pointerProj.set(pointerX, pointerY, 0.5).unproject(cam);
     this.pointerDir.copy(this.pointerProj).sub(cam.position).normalize();
     this.pointerWorld.copy(cam.position).addScaledVector(this.pointerDir, 8.5);
     this.pointerVel.set(pointerVelX, pointerVelY);
 
-    // 更新五幕子系统
     this.temple.update(cam, progress, time, pointerX, pointerY, reducedMotion, q.mobile, q.cloudQuality, q.postProcessing);
     this.emblem.update(progress, time, reducedMotion, q.mobile, revealProgress);
     this.seraph.update(progress, time, pointerX, reducedMotion, q.mobile, revealProgress);

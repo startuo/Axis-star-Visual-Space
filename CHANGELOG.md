@@ -4,6 +4,29 @@
 
 ---
 
+## [2.4.0] — 2026-12-12
+
+### Awwwards SOTD / Developer Award 级工程与体验打磨
+
+- **两级渐进式流式资源加载（首屏极速开闸）**：
+  - 将原先阻塞式全量加载拆分为 **Stage 1 首屏必载**（仅加载第一幕胜利女神、万神殿底图、字体与徽标，约 `2.7 MB`）与 **Stage 2 后台静默流式挂载**（Act II 大卫、Act III 双手与粒子点云、Act IV 6 幅画廊纹理），并增加单项错误隔离；
+  - `CosmicParticles` 新增原地 GPU 缓冲回填（`attachDeferred`，零额外显存分配），`ClassicalTemple` / `DavidStage` / `EclipseHands` / `StarfieldGallery` 均支持无闪烁动态挂载。
+- **Vite 精细化分包策略**：拆分 `three-core`（`142.4 kB` gzip）、`motion`（`gsap` + `lenis`）、`three-addons`、`postfx` 与业务主包 `index`（`37.6 kB` gzip），提升 CDN 长期缓存命中率并实现零构建告警。
+- **电影级排版动效与微交互**：
+  - `ChapterHud` 接入 GSAP 遮罩逐行升起揭示（`.editorial-line`）与桌面端极克制磁吸阻尼（`#audio-toggle`、`±3.2px` 星点导航），同步完善 `prefers-reduced-motion` 切换响应；
+  - `Footer` 七星入口保持瑞士发丝外框绝对锁死，仅对内层文案与箭头施加轻磁吸位移；
+  - 新增第四幕底部策展轻提示胶囊 `#gallery-whisper`（桌面悬停展示编号与中英文名，移动端展示 `TAP TO INSPECT`），`GalleryItem` 与 `GalleryOverlay` 预留可选 `url` 直达外链槽位（`VISIT ↗`）。
+- **程序化空间声景升级（`AmbientAudio.ts`）**：合成 `2.6s` 立体声大教堂脉冲响应（`ConvolverNode`），叠加三声部失谐圣咏和弦、滚动速度粉红噪声风场，以及女神→大卫粒子形变微光（`p ≈ 0.195`）与日蚀 1mm 临界超低频次声冲击（`p ≈ 0.515`）。
+- **移动端画廊单卡居中优化**：收窄 `390px` 竖屏下第四幕 Z 轴单卡可见视窗、居中对齐移动机位与卡槽并过滤不可见卡片的 Raycast 命中，彻底消除竖屏双卡叠影与裁切。
+- **完整社交分享卡片**：新增 `1200×630` 暗调古典封面 `public/og-cover.jpg` 与 Open Graph / Twitter Card 元标签，确保在 X、Discord、微信与 Awwwards 分享时呈现高质感大图卡片。
+
+### 验证
+
+- `npm run check` & `npm run build` 零错误、零警告通过（`1.38s`）；
+- `npm run test:v2` 全视口（`1440×900` / `1920×1080` / `390×844` + `?fallback=1`）全部通过，含 OG 封面 HTTP 200 与移动端 `#gallery-whisper` 断言：实测 **`165.1 FPS`**（中位 `6.1 ms` / P95 `6.2 ms`）、`0` 错误、`0` 运行时外链请求。
+
+---
+
 ## [2.3.0] — 2026-11-26
 
 ### 暗调人文古典重构与馆藏背景升级

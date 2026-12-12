@@ -43,11 +43,13 @@
 
 ## 工程特性
 
-- **统一 WebGL2 渲染管线**：`Three.js` + `postprocessing`（Selective Bloom + Vignette + ACES Filmic ToneMapping + 桌面端线性浮点色彩空间校正）+ `Lenis` 物理惯性滚动 + Web Audio 程序化环境声。
-- **极限资产优化与零运行时外链**：
+- **统一 WebGL2 渲染管线**：`Three.js` + `postprocessing`（Selective Bloom + Vignette + ACES Filmic ToneMapping + 桌面端线性浮点色彩空间校正）+ `Lenis` 物理惯性滚动 + `GSAP` 遮罩排版揭示与微磁吸触感 + Web Audio 大教堂卷积混响空间声景。
+- **两级渐进式流式加载 & 零运行时外链**：
+  - 首屏仅阻塞第一幕核心资产（约 `2.7 MB`）即可极速开闸，Act II–IV 大卫雕塑、粒子点云与 6 幅画廊在后台静默流式挂载并支持单资源故障隔离；
+  - Vite 按 `three-core` / `three-addons` / `postfx` / `motion` / `index` 精细分包，业务主包仅 `37.6 kB` gzip；
   - `david.glb`：`11.35 MB` 10 万面 OBJ → Meshopt + Quantize 压缩至 **`0.80 MB`**；
   - `seraph.glb`：`14.5 MB` FBX 经保边 Taubin 平滑降噪 → Meshopt 压缩至 **`1.38 MB`**；
-  - 全部字体子集（`Cormorant Garamond` / `Noto Serif SC` / `JetBrains Mono` / `Inter`）、公有领域古典壁画、画廊影像与 3D 模型 100% 本地自托管，运行时 `0` 外部网络请求。
+  - 全部字体子集（`Cormorant Garamond` / `Noto Serif SC` / `JetBrains Mono` / `Inter`）、公有领域古典壁画、画廊影像、OG 分享封面与 3D 模型 100% 本地自托管，运行时 `0` 外部网络请求。
 - **完备降级与无障碍**：支持 `prefers-reduced-motion`、键盘 Skip Link / `ESC` / 左右键切换鉴赏，以及无 WebGL 环境自动切换至深空黑曜石可访问外链页（`?fallback=1`）。
 
 ---
@@ -76,7 +78,7 @@ axis-star/
 │   │                               # DavidStage / EclipseHands / CosmicParticles / StarfieldGallery /
 │   │                               # ConstellationStage / PostPipeline / MarbleShader / GLSL shaders
 │   └── ui/                         # Loader / ChapterHud / GalleryOverlay / Footer / CustomCursor
-├── CHANGELOG.md                    # 完整语义化版本演进日志（V1.0 -> V2.3）
+├── CHANGELOG.md                    # 完整语义化版本演进日志（V1.0 -> V2.4）
 └── docs/                           # 架构说明、QA 记录与 README 实拍预览图
 ```
 
@@ -98,7 +100,7 @@ npm run preview -- --port 4173
 ### 10 秒替换第四幕个人画廊作品
 
 1. 将你的作品或摄影图放入 `public/gallery/`（推荐 WebP，建议 `4:5` 竖构图如 `960×1200`）；
-2. 修改 [src/config/gallery.ts](src/config/gallery.ts) 中对应条目的 `image`、`title`、`titleZh`、`era`、`note` 与 `noteZh` 即可即时生效。
+2. 修改 [src/config/gallery.ts](src/config/gallery.ts) 中对应条目的 `image`、`title`、`titleZh`、`era`、`note`、`noteZh` 与可选直达外链 `url`（填入后鉴赏浮层自动显示 `VISIT ↗` 按钮）即可即时生效。
 
 ### 资产制备与验收脚本
 
@@ -117,7 +119,7 @@ npm run test:v2         # Playwright 全视口视觉、交互、零外链与性�
 
 在 Windows / Headless Edge 158 下运行 `npm run test:v2` 实测结果：
 
-- **渲染帧率（1440×900，60 帧实采）**：**`165.1 FPS`**（中位帧耗时 `6.1 ms` / P95 `6.3 ms`）
+- **渲染帧率（1440×900，60 帧实采）**：**`165.1 FPS`**（中位帧耗时 `6.1 ms` / P95 `6.2 ms`）
 - **多视口回归**：`1440×900` / `1920×1080` / `390×844` × 10 关键帧 `0` 横向溢出、`0` 控制台报错、`0` 运行时外部请求
 - **交互与健壮性**：黑洞引力场强度 `0.919`、画廊鉴赏态打开/关闭、反向滚动显存无泄漏与昼夜变量复位、7 个外链完整度与安全属性校验及 `?fallback=1` 全部通过（`failures: []`）。
 

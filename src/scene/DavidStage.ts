@@ -4,17 +4,25 @@ import { createMarbleSculptureMaterial, type MarbleUniforms } from './MarbleShad
 
 /**
  * 第二幕核心主角：丹麦国家美术馆（SMK）10 万面真 3D 扫描《米开朗基罗大卫头像》
- * - 入场（p = 0.212..0.282）：由 40,800 熔金大理石粒子旋涡逆向结晶凝聚为卡拉拉大理石实体（双向滚动完全可逆）
- * - 中段（p = 0.26..0.425）：配合 140° 电影级绕飞 + 360° 自由拖曳环视呈现卡拉瓦乔式雕刻明暗
- * - 退场（p = 0.425..0.525）：从真实 3D 表面二次风化剥离，无缝接力创世日蚀星海
+ * - V2.4 支持两级渐进流式挂载（首屏无需等待大卫 GLB 即可揭幕，后台静默就绪）
+ * - 入场逆向粒子结晶凝聚，中段 140° 电影级绕飞，退场二次风化入星海
  */
 export class DavidStage {
   readonly group = new Group();
-  private readonly mesh: Mesh;
-  private readonly uniforms: MarbleUniforms;
+  private mesh: Mesh | null = null;
+  private uniforms: MarbleUniforms | null = null;
   currentX = 0.22;
 
-  constructor(geometry: BufferGeometry, normalMap: Texture, aoMap: Texture) {
+  constructor(geometry?: BufferGeometry, normalMap?: Texture, aoMap?: Texture) {
+    this.group.position.set(0.22, -0.06, 0.0);
+    this.group.visible = false;
+    if (geometry && normalMap && aoMap) {
+      this.attachModel(geometry, normalMap, aoMap);
+    }
+  }
+
+  attachModel(geometry: BufferGeometry, normalMap: Texture, aoMap: Texture): void {
+    if (this.mesh) return;
     normalMap.flipY = false;
     aoMap.flipY = false;
     aoMap.colorSpace = SRGBColorSpace;
@@ -36,13 +44,20 @@ export class DavidStage {
     this.mesh.castShadow = false;
     this.mesh.receiveShadow = false;
     this.mesh.renderOrder = 4;
-
     this.mesh.rotation.y = 0.0;
     this.group.add(this.mesh);
-    this.group.position.set(0.22, -0.06, 0.0);
   }
 
   update(progress: number, time: number, reducedMotion: boolean, mobile: boolean): void {
+    const centerShift = smoother(0.35, 0.45, progress);
+    const xPos = (mobile ? 0 : 0.22) * (1 - centerShift);
+    this.currentX = xPos;
+
+    if (!this.mesh || !this.uniforms) {
+      this.group.visible = false;
+      return;
+    }
+
     const condense = smoother(timeline.davidCondense[0], timeline.davidCondense[1], progress);
     const condenseDissolve = 1 - condense;
     const exitDissolve = smoother(timeline.davidDissolve[0], timeline.davidDissolve[1], progress);
@@ -52,10 +67,6 @@ export class DavidStage {
     const exitAlpha = 1 - smooth(0.515, 0.542, progress);
     const alpha = enterAlpha * exitAlpha;
     const eclipse = smoother(timeline.eclipse[0], timeline.eclipse[1], progress);
-
-    const centerShift = smoother(0.35, 0.45, progress);
-    const xPos = (mobile ? 0 : 0.22) * (1 - centerShift);
-    this.currentX = xPos;
 
     this.group.visible = alpha > 0.005 && dissolve < 0.996;
     if (!this.group.visible) return;
@@ -76,7 +87,7 @@ export class DavidStage {
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
-    (this.mesh.material as { dispose: () => void }).dispose();
+    this.mesh?.geometry.dispose();
+    (this.mesh?.material as { dispose: () => void } | undefined)?.dispose();
   }
 }

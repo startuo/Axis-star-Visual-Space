@@ -21,10 +21,6 @@ function createRandom(seed = 0x53544152): () => number {
   };
 }
 
-/**
- * 零额外下载体积：直接对已加载解码的真 3D 胜利女神 BufferGeometry 做面积加权均匀表面采样
- * 在 ~5ms 内产出与 SeraphSculpture 1:1 几何精确对齐的 3D 粒子起始位置
- */
 function sampleSeraphSurface(geometry: BufferGeometry, count: number): Float32Array {
   const posAttr = geometry.getAttribute('position');
   const idxAttr = geometry.getIndex();
@@ -78,25 +74,25 @@ function sampleSeraphSurface(geometry: BufferGeometry, count: number): Float32Ar
 }
 
 /**
- * 贯穿五幕的 60,000 单 Points GPU 粒子宇宙（零新增 Draw Call）：
- * - Act I -> Act II：从 3D 胜利女神羽翼表面剥离 40,800 颗熔金大理石粒子，旋涡穿云精准汇聚凝聚出 3D 大卫头像
- * - Act II -> Act III：大卫二次风化 + 《创造亚当》双手 1mm 日蚀爆裂，汇入贯穿 z=+3..-48 的深空星海
- * - Act IV -> Act V：深空解锁黑洞局部引力场（暗核 + 鎏金吸积环）与光学散景
+ * 贯穿五幕的 60,000 单 Points GPU 粒子宇宙（V2.4 支持后台流式就地写入大卫与双手点云，零新增显存分配）
  */
 export class CosmicParticles {
   readonly object: Points<BufferGeometry, ShaderMaterial>;
   private readonly maxCount = 60000;
   private activeCount = 60000;
+  private readonly scPosAttr: BufferAttribute;
+  private readonly scColAttr: BufferAttribute;
+  private readonly hdPosAttr: BufferAttribute;
+  private readonly hdColAttr: BufferAttribute;
+  private readonly depthAttr: BufferAttribute;
 
   constructor(
     seraphGeometry: BufferGeometry,
-    davidBin: Float32Array,
-    handsBin: Float32Array,
     initialCount: number,
+    davidBin?: Float32Array,
+    handsBin?: Float32Array,
   ) {
     const rand = createRandom(0x41585632);
-    const scTotal = Math.floor(davidBin.length / 8);
-    const hdTotal = Math.floor(handsBin.length / 8);
     const seraphSampleCount = 42000;
     const seraphRaw = sampleSeraphSurface(seraphGeometry, seraphSampleCount);
 
@@ -114,27 +110,21 @@ export class CosmicParticles {
     for (let i = 0; i < this.maxCount; i++) {
       const i3 = i * 3;
       const srOff = (i % seraphSampleCount) * 3;
-      // 保留胜利女神局部归一化坐标，在 Vertex Shader 中按桌面/移动端实时精确缩放到位
       seraphPos[i3] = seraphRaw[srOff];
       seraphPos[i3 + 1] = seraphRaw[srOff + 1];
       seraphPos[i3 + 2] = seraphRaw[srOff + 2];
 
-      const sOff = (i % scTotal) * 8;
-      // 保留大卫局部坐标，在 Shader 中同步 DavidStage 实时缩放与 X 偏移实现毫米级重合
-      scPos[i3] = davidBin[sOff];
-      scPos[i3 + 1] = davidBin[sOff + 1];
-      scPos[i3 + 2] = davidBin[sOff + 2];
-      scCol[i3] = davidBin[sOff + 3];
-      scCol[i3 + 1] = davidBin[sOff + 4];
-      scCol[i3 + 2] = davidBin[sOff + 5];
+      // 后台流式点云未抵达前，先以温润大理石默认坐标兜底，零空洞
+      scPos[i3] = seraphRaw[srOff] * 0.72;
+      scPos[i3 + 1] = seraphRaw[srOff + 1] * 0.72;
+      scPos[i3 + 2] = seraphRaw[srOff + 2] * 0.72;
+      scCol[i3] = 0.90;
+      scCol[i3 + 1] = 0.85;
+      scCol[i3 + 2] = 0.76;
 
-      const hOff = (i % hdTotal) * 8;
-      hdPos[i3] = handsBin[hOff] * 2.15;
-      hdPos[i3 + 1] = handsBin[hOff + 1] * 2.15 + 0.04;
-      hdPos[i3 + 2] = handsBin[hOff + 2] * 1.4 + 0.18;
-      hdCol[i3] = handsBin[hOff + 3];
-      hdCol[i3 + 1] = handsBin[hOff + 4];
-      hdCol[i3 + 2] = handsBin[hOff + 5];
+      hdCol[i3] = 0.92;
+      hdCol[i3 + 1] = 0.84;
+      hdCol[i3 + 2] = 0.68;
 
       const z = 3.0 - Math.pow(rand(), 0.92) * 51.0;
       const isNebulaArm = rand() < 0.56;
@@ -158,21 +148,27 @@ export class CosmicParticles {
       dummyPos[i3 + 1] = cosmosPos[i3 + 1];
       dummyPos[i3 + 2] = cosmosPos[i3 + 2];
 
-      depth[i] = davidBin[sOff + 6];
+      depth[i] = rand();
       const uSeed = rand();
       seed[i] = uSeed;
       size[i] = uSeed < 0.72 ? 0.14 + rand() * 0.12 : uSeed < 0.94 ? 0.28 + rand() * 0.18 : 0.48 + rand() * 0.28;
     }
 
+    this.scPosAttr = new BufferAttribute(scPos, 3);
+    this.scColAttr = new BufferAttribute(scCol, 3);
+    this.hdPosAttr = new BufferAttribute(hdPos, 3);
+    this.hdColAttr = new BufferAttribute(hdCol, 3);
+    this.depthAttr = new BufferAttribute(depth, 1);
+
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(dummyPos, 3));
     geometry.setAttribute('aSeraphPos', new BufferAttribute(seraphPos, 3));
-    geometry.setAttribute('aSculpturePos', new BufferAttribute(scPos, 3));
-    geometry.setAttribute('aSculptureColor', new BufferAttribute(scCol, 3));
-    geometry.setAttribute('aHandPos', new BufferAttribute(hdPos, 3));
-    geometry.setAttribute('aHandColor', new BufferAttribute(hdCol, 3));
+    geometry.setAttribute('aSculpturePos', this.scPosAttr);
+    geometry.setAttribute('aSculptureColor', this.scColAttr);
+    geometry.setAttribute('aHandPos', this.hdPosAttr);
+    geometry.setAttribute('aHandColor', this.hdColAttr);
     geometry.setAttribute('aCosmosPos', new BufferAttribute(cosmosPos, 3));
-    geometry.setAttribute('aDepth', new BufferAttribute(depth, 1));
+    geometry.setAttribute('aDepth', this.depthAttr);
     geometry.setAttribute('aSeed', new BufferAttribute(seed, 1));
     geometry.setAttribute('aSize', new BufferAttribute(size, 1));
 
@@ -205,10 +201,53 @@ export class CosmicParticles {
     });
 
     this.object = new Points(geometry, material);
-    this.object.name = 'AXIS V2.2 Cosmic Particle Universe';
+    this.object.name = 'AXIS V2.4 Cosmic Particle Universe';
     this.object.frustumCulled = false;
     this.object.renderOrder = 6;
     this.setCount(initialCount);
+
+    if (davidBin || handsBin) this.attachDeferred(davidBin, handsBin);
+  }
+
+  attachDeferred(davidBin?: Float32Array, handsBin?: Float32Array): void {
+    if (davidBin && davidBin.length >= 8) {
+      const scTotal = Math.floor(davidBin.length / 8);
+      const scPos = this.scPosAttr.array as Float32Array;
+      const scCol = this.scColAttr.array as Float32Array;
+      const depth = this.depthAttr.array as Float32Array;
+      for (let i = 0; i < this.maxCount; i++) {
+        const i3 = i * 3;
+        const sOff = (i % scTotal) * 8;
+        scPos[i3] = davidBin[sOff];
+        scPos[i3 + 1] = davidBin[sOff + 1];
+        scPos[i3 + 2] = davidBin[sOff + 2];
+        scCol[i3] = davidBin[sOff + 3];
+        scCol[i3 + 1] = davidBin[sOff + 4];
+        scCol[i3 + 2] = davidBin[sOff + 5];
+        depth[i] = davidBin[sOff + 6];
+      }
+      this.scPosAttr.needsUpdate = true;
+      this.scColAttr.needsUpdate = true;
+      this.depthAttr.needsUpdate = true;
+    }
+
+    if (handsBin && handsBin.length >= 8) {
+      const hdTotal = Math.floor(handsBin.length / 8);
+      const hdPos = this.hdPosAttr.array as Float32Array;
+      const hdCol = this.hdColAttr.array as Float32Array;
+      for (let i = 0; i < this.maxCount; i++) {
+        const i3 = i * 3;
+        const hOff = (i % hdTotal) * 8;
+        hdPos[i3] = handsBin[hOff] * 2.15;
+        hdPos[i3 + 1] = handsBin[hOff + 1] * 2.15 + 0.04;
+        hdPos[i3 + 2] = handsBin[hOff + 2] * 1.4 + 0.18;
+        hdCol[i3] = handsBin[hOff + 3];
+        hdCol[i3 + 1] = handsBin[hOff + 4];
+        hdCol[i3 + 2] = handsBin[hOff + 5];
+      }
+      this.hdPosAttr.needsUpdate = true;
+      this.hdColAttr.needsUpdate = true;
+    }
   }
 
   get count(): number {

@@ -11,6 +11,7 @@ export class GalleryOverlay {
   private readonly noteEl: HTMLParagraphElement;
   private readonly noteZhEl: HTMLParagraphElement;
   private readonly creditEl: HTMLParagraphElement;
+  private readonly visitLink: HTMLAnchorElement;
   private readonly closeBtn: HTMLButtonElement;
   private readonly controller = new AbortController();
   private currentIndex = -1;
@@ -75,13 +76,24 @@ export class GalleryOverlay {
 
     navBtns.append(prevBtn, nextBtn);
 
+    const rightBtns = document.createElement('div');
+    rightBtns.className = 'gallery-right-btns';
+
+    this.visitLink = document.createElement('a');
+    this.visitLink.className = 'gallery-btn gallery-visit-link';
+    this.visitLink.target = '_blank';
+    this.visitLink.rel = 'noopener noreferrer';
+    this.visitLink.textContent = 'VISIT ↗';
+    this.visitLink.hidden = true;
+
     this.closeBtn = document.createElement('button');
     this.closeBtn.type = 'button';
     this.closeBtn.className = 'gallery-btn';
     this.closeBtn.textContent = 'CLOSE [ESC]';
     this.closeBtn.addEventListener('click', () => this.onClose(), { signal: this.controller.signal });
 
-    actions.append(navBtns, this.closeBtn);
+    rightBtns.append(this.visitLink, this.closeBtn);
+    actions.append(navBtns, rightBtns);
     panel.append(meta, this.titleEl, this.titleZhEl, divider, this.noteEl, this.noteZhEl, this.creditEl, actions);
     container.replaceChildren(backdrop, panel);
   }
@@ -97,6 +109,14 @@ export class GalleryOverlay {
     this.noteEl.textContent = item.note;
     this.noteZhEl.textContent = item.noteZh;
     this.creditEl.textContent = item.credit;
+    if (item.url) {
+      this.visitLink.href = item.url;
+      this.visitLink.setAttribute('aria-label', `Visit ${item.title} (opens in a new tab)`);
+      this.visitLink.hidden = false;
+    } else {
+      this.visitLink.removeAttribute('href');
+      this.visitLink.hidden = true;
+    }
 
     this.container.dataset.open = 'true';
     this.container.inert = false;

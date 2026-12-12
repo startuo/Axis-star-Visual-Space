@@ -106,7 +106,10 @@ export class CameraDirector {
 
     const aspect = this.camera.aspect;
     const portraitDist = aspect < 1 ? Math.min(3.4, (1 / Math.max(0.45, aspect) - 1) * 2.3) : 0;
-    const xScale = mobile ? 0.55 : 1;
+    const mobileGalleryCenter = mobile
+      ? smoother(0.60, 0.66, p) * (1 - smoother(0.86, 0.91, p))
+      : 0;
+    const xScale = mobile ? 0.55 * (1 - mobileGalleryCenter * 0.92) : 1;
 
     this.basePos.set(
       (a.pos[0] + (b.pos[0] - a.pos[0]) * localT) * xScale,
@@ -114,7 +117,7 @@ export class CameraDirector {
       a.pos[2] + (b.pos[2] - a.pos[2]) * localT + portraitDist,
     );
     this.baseLook.set(
-      (a.look[0] + (b.look[0] - a.look[0]) * localT) * (mobile ? 0.25 : 1),
+      (a.look[0] + (b.look[0] - a.look[0]) * localT) * (mobile ? 0.25 * (1 - mobileGalleryCenter) : 1),
       a.look[1] + (b.look[1] - a.look[1]) * localT,
       a.look[2] + (b.look[2] - a.look[2]) * localT,
     );

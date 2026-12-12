@@ -7,7 +7,7 @@ import { galleryItems } from './config/gallery';
 import { QualityManager } from './config/quality';
 import { chapterAt, debugStops } from './config/timeline';
 import { createRenderer } from './experience/Renderer';
-import { Stage, type StageAssets } from './scene/Stage';
+import { Stage, type DeferredStageAssets, type InitialStageAssets } from './scene/Stage';
 import { ScrollDirector } from './director/ScrollDirector';
 import { PointerController, type CursorMode } from './interaction/PointerController';
 import { AmbientAudio } from './audio/AmbientAudio';
@@ -80,17 +80,23 @@ const hud = new ChapterHud(
   required<HTMLButtonElement>('#audio-toggle'),
   required('#cinema-progress'),
   required('#editorial-layer'),
+  required('#gallery-whisper'),
   (stop) => {
     closeGallery();
     scroll.seekTo(stop);
   },
   () => audio.toggle(),
+  reduced,
 );
 
-const footer = new Footer(required('#footer-scene'), (index) => {
-  stage?.setHoveredLink(index);
-  if (index >= 0) audio.playChime(index);
-});
+const footer = new Footer(
+  required('#footer-scene'),
+  (index) => {
+    stage?.setHoveredLink(index);
+    if (index >= 0) audio.playChime(index);
+  },
+  reduced,
+);
 
 if (debug) {
   debugOut = document.createElement('output');
@@ -120,6 +126,7 @@ if (debug) {
       get count() { return quality.settings.particleCount; },
       get dpr() { return quality.settings.dpr; },
       get ready() { return ready; },
+      get fullyLoaded() { return Boolean(stage?.deferredReady); },
       get reducedMotion() { return reduced; },
       get galleryFocused() { return stage?.gallery.focusedIndex ?? -1; },
       get pointerStrength() { return stage?.pointerStrength ?? 0; },
@@ -135,9 +142,7 @@ if (debug) {
   });
 }
 
-async function loadAllAssets(): Promise<StageAssets> {
-  const manager = new LoadingManager();
-  manager.onProgress = (_url, loaded, total) => loader.setProgress(loaded / Math.max(1, total));
+function createAssetLoaders(manager?: LoadingManager) {
   const texLoader = new TextureLoader(manager);
   const gltfLoader = new GLTFLoader(manager);
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
@@ -167,15 +172,26 @@ async function loadAllAssets(): Promise<StageAssets> {
     });
 
   const loadBin = async (url: string): Promise<Float32Array> => {
-    manager.itemStart(url);
+    manager?.itemStart(url);
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Failed binary ${url}`);
       return new Float32Array(await res.arrayBuffer());
     } finally {
-      manager.itemEnd(url);
+      manager?.itemEnd(url);
     }
   };
+
+  return { loadTex, loadGlbGeo, loadBin };
+}
+
+/**
+ * 第一阶段首屏极速加载：仅阻塞 Act I 胜利女神、暗调万神殿底图、字体与品牌徽标（~2.7 MB）
+ */
+async function loadInitialAssets(): Promise<InitialStageAssets> {
+  const manager = new LoadingManager();
+  manager.onProgress = (_url, loaded, total) => loader.setProgress(loaded / Math.max(1, total));
+  const { loadTex, loadGlbGeo } = createAssetLoaders(manager);
 
   const preloadImg = async (url: string): Promise<void> => {
     manager.itemStart(url);
@@ -183,7 +199,7 @@ async function loadAllAssets(): Promise<StageAssets> {
       const img = new Image();
       img.src = url;
       await img.decode();
-    } finally {
+    } catch { /* fallback safe */ } finally {
       manager.itemEnd(url);
     }
   };
@@ -210,41 +226,21 @@ async function loadAllAssets(): Promise<StageAssets> {
     baroqueCloud,
     classicalPiranesi,
     classicalLouvre,
-    classicalPantheon,
     frescoVitruvian,
-    frescoCellarius,
-    davidGeometry,
-    davidNormal,
-    davidAo,
     seraphGeometry,
     seraphAlbedo,
     seraphNormal,
     seraphRoughness,
-    adamLeft,
-    adamRight,
-    davidParticles,
-    handsParticles,
-    galleryTextures,
   ] = await Promise.all([
     loadTex(site.assets.paper),
     loadTex(site.assets.baroqueCloud),
     loadTex(site.assets.classicalPiranesi),
     loadTex(site.assets.classicalLouvre),
-    loadTex(site.assets.classicalPantheon),
     loadTex(site.assets.frescoVitruvian),
-    loadTex(site.assets.frescoCellarius),
-    loadGlbGeo(site.assets.davidGlb),
-    loadTex(site.assets.davidNormal),
-    loadTex(site.assets.davidAo),
     loadGlbGeo(site.assets.seraphGlb),
     loadTex(site.assets.seraphAlbedo),
     loadTex(site.assets.seraphNormal),
     loadTex(site.assets.seraphRoughness),
-    loadTex(site.assets.adamLeft),
-    loadTex(site.assets.adamRight),
-    loadBin(site.assets.davidParticles),
-    loadBin(site.assets.handsParticles),
-    Promise.all(galleryItems.map((item) => loadTex(item.image))),
     preloadImg(site.assets.wordmark),
     preloadImg(site.assets.altLogo),
     fontWait,
@@ -256,22 +252,61 @@ async function loadAllAssets(): Promise<StageAssets> {
       baroqueCloud,
       classicalPiranesi,
       classicalLouvre,
-      classicalPantheon,
       frescoVitruvian,
-      frescoCellarius,
     },
-    davidGeometry,
-    davidNormal,
-    davidAo,
     seraphGeometry,
     seraphAlbedo,
     seraphNormal,
     seraphRoughness,
+  };
+}
+
+/**
+ * 第二阶段后台静默流式加载：单项故障隔离，远端资源异常绝不拖垮已就绪的 Act I 体验
+ */
+async function loadDeferredAssets(): Promise<DeferredStageAssets> {
+  const { loadTex, loadGlbGeo, loadBin } = createAssetLoaders();
+  const safe = <T,>(promise: Promise<T>): Promise<T | undefined> =>
+    promise.catch((err) => {
+      console.warn('AXIS-STAR deferred asset skipped:', err);
+      return undefined;
+    });
+
+  const [
+    classicalPantheon,
+    frescoCellarius,
+    davidGeometry,
+    davidNormal,
+    davidAo,
     adamLeft,
     adamRight,
-    gallery: galleryTextures,
     davidParticles,
     handsParticles,
+    gallery,
+  ] = await Promise.all([
+    safe(loadTex(site.assets.classicalPantheon)),
+    safe(loadTex(site.assets.frescoCellarius)),
+    safe(loadGlbGeo(site.assets.davidGlb)),
+    safe(loadTex(site.assets.davidNormal)),
+    safe(loadTex(site.assets.davidAo)),
+    safe(loadTex(site.assets.adamLeft)),
+    safe(loadTex(site.assets.adamRight)),
+    safe(loadBin(site.assets.davidParticles)),
+    safe(loadBin(site.assets.handsParticles)),
+    Promise.all(galleryItems.map((item) => safe(loadTex(item.image)).then((t) => t ?? null))),
+  ]);
+
+  return {
+    classicalPantheon,
+    frescoCellarius,
+    davidGeometry,
+    davidNormal,
+    davidAo,
+    adamLeft,
+    adamRight,
+    davidParticles,
+    handsParticles,
+    gallery,
   };
 }
 
@@ -314,6 +349,10 @@ function tick(now: number): void {
     if (hoveredCard >= 0) audio.playChime(hoveredCard);
   }
 
+  const isMobile = quality.settings.mobile;
+  const whisperIdx = isMobile ? stage.gallery.activeMobileIndex : hoveredCard;
+  hud.updateGalleryWhisper(whisperIdx, isMobile, galleryOverlay.isOpen);
+
   const cursorMode: CursorMode = galleryOverlay.isOpen
     ? (pointer.overInteractiveDom ? 'link' : 'default')
     : hoveredCard >= 0
@@ -336,7 +375,8 @@ function tick(now: number): void {
   debugTick += dt;
   if (debugOut && debugTick > 0.2) {
     debugTick = 0;
-    debugOut.textContent = `CH 0${chapterAt(p)}  p=${p.toFixed(4)}  v=${scroll.velocity.toFixed(2)}\n${fps.toFixed(0)} fps · ${quality.settings.tier} · DPR ${quality.settings.dpr}\n${quality.settings.particleCount.toLocaleString()} pts · calls ${stage.renderer.info.render.calls}`;
+    const streamFlag = stage.deferredReady ? 'FULL' : 'STREAM';
+    debugOut.textContent = `CH 0${chapterAt(p)}  p=${p.toFixed(4)}  v=${scroll.velocity.toFixed(2)}  [${streamFlag}]\n${fps.toFixed(0)} fps · ${quality.settings.tier} · DPR ${quality.settings.dpr}\n${quality.settings.particleCount.toLocaleString()} pts · calls ${stage.renderer.info.render.calls}`;
   }
 
   rafId = requestAnimationFrame(tick);
@@ -392,6 +432,8 @@ const onVisibility = (): void => {
 
 const onMotionChange = (event: MediaQueryListEvent): void => {
   reduced = event.matches;
+  hud.setReducedMotion(reduced);
+  footer.setReducedMotion(reduced);
   if (reduced) revealProgress = 1;
 };
 
@@ -425,15 +467,23 @@ async function start(): Promise<void> {
   let renderer: ReturnType<typeof createRenderer> | undefined;
   try {
     renderer = createRenderer(canvas, quality.settings.dpr);
-    const loaded = await loadAllAssets();
+    const initial = await loadInitialAssets();
     if (disposed) {
       renderer.dispose();
       return;
     }
-    stage = new Stage(renderer, quality, loaded, debug);
+    stage = new Stage(renderer, quality, initial, debug);
     ready = true;
     document.body.dataset.ready = 'true';
     rafId = requestAnimationFrame(tick);
+
+    // 后台静默流式挂载 Act II–IV 资源，绝不阻塞首屏开闸仪轨
+    void loadDeferredAssets().then((deferred) => {
+      if (disposed || !stage) return;
+      stage.attachDeferredAssets(deferred);
+      document.body.dataset.fullyLoaded = 'true';
+    });
+
     await loader.complete(() => {
       if (debug || reduced) {
         revealProgress = 1;
@@ -444,7 +494,7 @@ async function start(): Promise<void> {
     });
   } catch (error) {
     renderer?.dispose();
-    console.warn('AXIS-STAR V2.2 switching to accessible fallback.', error);
+    console.warn('AXIS-STAR V2.4 switching to accessible fallback.', error);
     showFallback();
   }
 }

@@ -1,10 +1,13 @@
 import {
+  DataTexture,
   Group,
   Mesh,
   PlaneGeometry,
+  RGBAFormat,
   Raycaster,
   SRGBColorSpace,
   ShaderMaterial,
+  UnsignedByteType,
   Vector2,
   Vector3,
   type Camera,
@@ -36,15 +39,16 @@ const SLOTS: readonly CardSlot[] = [
 ];
 
 /**
- * 第三幕：星海弯曲 WebGL 影像长廊（6 幅跨时空馆藏/深空作品）
- * - 速度驱动曲面弯曲与微弱 RGB 色散
- * - 射线悬停高亮 + 点击推镜进入全屏鉴赏态
+ * 第四幕：星海弯曲 WebGL 影像长廊（6 幅跨时空馆藏/作品）
+ * - V2.4 支持后台流式挂载纹理（首屏零阻塞）
+ * - 移动端收窄 Z 轴单卡视窗杜绝双卡叠影，并输出 activeMobileIndex 供底部轻提示引导点击鉴赏
  */
 export class StarfieldGallery {
   readonly group = new Group();
   readonly meshes: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
   hoveredIndex = -1;
   focusedIndex = -1;
+  activeMobileIndex = -1;
 
   private readonly hoverValues = new Float32Array(galleryItems.length);
   private readonly focusValues = new Float32Array(galleryItems.length);
@@ -52,12 +56,16 @@ export class StarfieldGallery {
   private readonly ndc = new Vector2();
   private readonly hits: Intersection<Object3D>[] = [];
   private readonly normalVec = new Vector3();
+  private readonly placeholderTex: DataTexture;
+  private ready = false;
+  private windowAlpha = 0;
 
-  constructor(textures: readonly Texture[]) {
+  constructor(textures?: readonly Texture[]) {
+    this.placeholderTex = new DataTexture(new Uint8Array([10, 12, 20, 255]), 1, 1, RGBAFormat, UnsignedByteType);
+    this.placeholderTex.needsUpdate = true;
+
     const geometry = new PlaneGeometry(1.92, 2.40, 28, 36);
     for (let i = 0; i < galleryItems.length; i++) {
-      const tex = textures[i];
-      tex.colorSpace = SRGBColorSpace;
       const material = new ShaderMaterial({
         vertexShader: cardVert,
         fragmentShader: cardFrag,
@@ -65,7 +73,7 @@ export class StarfieldGallery {
         depthWrite: true,
         depthTest: true,
         uniforms: {
-          uMap: { value: tex },
+          uMap: { value: this.placeholderTex },
           uOpacity: { value: 0 },
           uHover: { value: 0 },
           uFocus: { value: 0 },
@@ -79,16 +87,28 @@ export class StarfieldGallery {
       this.meshes.push(mesh);
       this.group.add(mesh);
     }
+    this.group.visible = false;
+    if (textures && textures.length) this.attachTextures(textures);
+  }
+
+  attachTextures(textures: readonly (Texture | null | undefined)[]): void {
+    let anyLoaded = false;
+    for (let i = 0; i < this.meshes.length; i++) {
+      const tex = textures[i];
+      if (!tex) continue;
+      tex.colorSpace = SRGBColorSpace;
+      this.meshes[i].material.uniforms.uMap.value = tex;
+      anyLoaded = true;
+    }
+    if (anyLoaded) this.ready = true;
   }
 
   get isInteractiveWindow(): boolean {
-    return this.group.visible && this.windowAlpha > 0.25;
+    return this.ready && this.group.visible && this.windowAlpha > 0.25;
   }
 
-  private windowAlpha = 0;
-
   setFocused(index: number): CameraFocusTarget | null {
-    if (index < 0 || index >= this.meshes.length) {
+    if (!this.ready || index < 0 || index >= this.meshes.length) {
       this.focusedIndex = -1;
       return null;
     }
@@ -96,7 +116,6 @@ export class StarfieldGallery {
     const mesh = this.meshes[index];
     mesh.updateMatrixWorld();
     const center = mesh.position.clone();
-    // 沿卡片法线向前 3.65 单位作为完美鉴赏机位，略向左侧移一点留出右侧极简鉴赏面板空间
     this.normalVec.set(0, 0, 1).applyQuaternion(mesh.quaternion).normalize();
     const rightVec = new Vector3(1, 0, 0).applyQuaternion(mesh.quaternion).normalize();
     const isNarrow = window.innerWidth < 900;
@@ -113,11 +132,13 @@ export class StarfieldGallery {
     this.raycaster.setFromCamera(this.ndc, camera);
     this.hits.length = 0;
     this.raycaster.intersectObjects(this.meshes, false, this.hits);
-    if (!this.hits.length) return -1;
-    const idx = this.hits[0].object.userData.galleryIndex as number;
-    const dist = this.hits[0].distance;
-    // 只允许合理视距内的卡片被点选，防止误点太远不可见的卡片
-    return dist > 1.2 && dist < 24 ? idx : -1;
+    for (const hit of this.hits) {
+      if (!hit.object.visible) continue;
+      if (hit.distance > 1.2 && hit.distance < 24) {
+        return hit.object.userData.galleryIndex as number;
+      }
+    }
+    return -1;
   }
 
   update(
@@ -133,28 +154,38 @@ export class StarfieldGallery {
     reducedMotion: boolean,
     mobile: boolean,
   ): void {
+    if (!this.ready) {
+      this.group.visible = false;
+      this.hoveredIndex = -1;
+      this.activeMobileIndex = -1;
+      return;
+    }
     const enter = smoother(timeline.galleryEnter[0], timeline.galleryEnter[1], progress);
     const exit = 1 - smooth(timeline.galleryExit[0], timeline.galleryExit[1], progress);
     this.windowAlpha = enter * exit;
     this.group.visible = this.windowAlpha > 0.005 || this.focusedIndex >= 0;
     if (!this.group.visible) {
       this.hoveredIndex = -1;
+      this.activeMobileIndex = -1;
       return;
     }
 
     const step = Math.min(Math.max(dt, 0.001), 0.1);
     const damp = 1 - Math.exp(-8.5 * step);
 
+    let bestMobileIdx = -1;
+    let bestMobileAlpha = 0.25;
+
     for (let i = 0; i < this.meshes.length; i++) {
       const mesh = this.meshes[i];
       const slot = SLOTS[i];
-      const xScale = mobile ? 0.18 : 1.0;
+      const xScale = mobile ? 0.0 : 1.0;
       const cardScale = mobile ? 0.62 : 1.0;
-      const mobileYOffset = mobile ? 0.36 : 0;
+      const mobileYOffset = mobile ? 0.16 : 0;
       const floatY = reducedMotion || this.focusedIndex === i ? 0 : Math.sin(time * 0.55 + i * 1.3) * 0.08;
 
       mesh.position.set(slot.x * xScale, slot.y + mobileYOffset + floatY, slot.z);
-      mesh.rotation.set(0, slot.rotY * (mobile ? 0.16 : 1), slot.rotZ * (mobile ? 0.15 : 1));
+      mesh.rotation.set(0, slot.rotY * (mobile ? 0.10 : 1), slot.rotZ * (mobile ? 0.12 : 1));
       mesh.scale.setScalar(cardScale);
 
       const isFocused = this.focusedIndex === i;
@@ -162,13 +193,18 @@ export class StarfieldGallery {
       this.hoverValues[i] += ((isHovered ? 1 : 0) - this.hoverValues[i]) * damp;
       this.focusValues[i] += ((isFocused ? 1 : 0) - this.focusValues[i]) * damp;
 
-      // 计算与相机沿 Z 轴的远近，手机端收窄可见纵深窗，避免多张卡片重叠遮挡
+      // 移动端收紧单卡可见纵深窗（宽 ~3.0 严格小于卡距 3.8），彻底杜绝 390px 竖屏双卡重叠！
       const dz = camera.position.z - mesh.position.z;
       const distFade = mobile
-        ? smooth(3.6, 5.4, dz) * (1 - smooth(8.6, 11.2, dz))
+        ? smooth(3.9, 5.1, dz) * (1 - smooth(6.9, 8.1, dz))
         : smooth(1.6, 3.8, dz) * (1 - smooth(18.5, 25.0, dz));
       const focusDim = this.focusedIndex >= 0 ? (isFocused ? 1.0 : 0.14) : 1.0;
       const opacity = (isFocused ? 1.0 : this.windowAlpha * distFade) * focusDim;
+
+      if (mobile && this.focusedIndex < 0 && opacity > bestMobileAlpha) {
+        bestMobileAlpha = opacity;
+        bestMobileIdx = i;
+      }
 
       mesh.visible = opacity > 0.01;
       const u = mesh.material.uniforms;
@@ -178,6 +214,8 @@ export class StarfieldGallery {
       u.uVelocity.value = reducedMotion ? 0 : scrollVelocity;
       u.uTime.value = reducedMotion ? 0 : time;
     }
+
+    this.activeMobileIndex = bestMobileIdx;
 
     if (this.focusedIndex < 0 && pointerActive && !overDom && !mobile) {
       this.hoveredIndex = this.hitTest(pointerX, pointerY, camera);
@@ -192,5 +230,6 @@ export class StarfieldGallery {
       mesh.material.dispose();
     }
     sharedGeo?.dispose();
+    this.placeholderTex.dispose();
   }
 }

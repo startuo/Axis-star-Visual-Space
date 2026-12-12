@@ -1,13 +1,16 @@
 import {
   AdditiveBlending,
+  DataTexture,
   DoubleSide,
   Group,
   Mesh,
   PlaneGeometry,
+  RGBAFormat,
   RepeatWrapping,
   SRGBColorSpace,
   ShaderMaterial,
   Texture,
+  UnsignedByteType,
   Vector2,
   type PerspectiveCamera,
 } from 'three';
@@ -89,9 +92,9 @@ export interface TempleEnvironmentTextures {
   baroqueCloud: Texture;
   classicalPiranesi: Texture;
   classicalLouvre: Texture;
-  classicalPantheon: Texture;
+  classicalPantheon?: Texture;
   frescoVitruvian: Texture;
-  frescoCellarius: Texture;
+  frescoCellarius?: Texture;
 }
 
 interface CloudLayerSpec {
@@ -128,6 +131,7 @@ export class ClassicalTemple {
   private readonly cloudMeshes: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
   private readonly vitruvianPlate: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly godRays: Mesh<PlaneGeometry, ShaderMaterial>;
+  private readonly blankCelTexture: DataTexture;
 
   constructor(textures: TempleEnvironmentTextures) {
     textures.paper.wrapS = RepeatWrapping;
@@ -136,9 +140,14 @@ export class ClassicalTemple {
     textures.baroqueCloud.colorSpace = SRGBColorSpace;
     textures.classicalPiranesi.colorSpace = SRGBColorSpace;
     textures.classicalLouvre.colorSpace = SRGBColorSpace;
-    textures.classicalPantheon.colorSpace = SRGBColorSpace;
     textures.frescoVitruvian.colorSpace = SRGBColorSpace;
-    textures.frescoCellarius.colorSpace = SRGBColorSpace;
+
+    // 未加载完第二幕贴图前的 1x1 占位纹理（纯白使 celLine = 0，零杂色闪烁）
+    this.blankCelTexture = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat, UnsignedByteType);
+    this.blankCelTexture.needsUpdate = true;
+
+    if (textures.classicalPantheon) textures.classicalPantheon.colorSpace = SRGBColorSpace;
+    if (textures.frescoCellarius) textures.frescoCellarius.colorSpace = SRGBColorSpace;
 
     this.backdrop = new Mesh(
       new PlaneGeometry(2, 2),
@@ -151,8 +160,8 @@ export class ClassicalTemple {
           uPaper: { value: textures.paper },
           uPiranesi: { value: textures.classicalPiranesi },
           uLouvre: { value: textures.classicalLouvre },
-          uPantheon: { value: textures.classicalPantheon },
-          uCellarius: { value: textures.frescoCellarius },
+          uPantheon: { value: textures.classicalPantheon ?? textures.classicalPiranesi },
+          uCellarius: { value: textures.frescoCellarius ?? this.blankCelTexture },
           uTime: { value: 0 },
           uEclipse: { value: 0 },
           uDavidBlend: { value: 0 },
@@ -294,6 +303,18 @@ export class ClassicalTemple {
     this.godRays.lookAt(camera.position);
   }
 
+  attachDeferred(pantheon?: Texture, cellarius?: Texture): void {
+    const u = this.backdrop.material.uniforms;
+    if (pantheon) {
+      pantheon.colorSpace = SRGBColorSpace;
+      u.uPantheon.value = pantheon;
+    }
+    if (cellarius) {
+      cellarius.colorSpace = SRGBColorSpace;
+      u.uCellarius.value = cellarius;
+    }
+  }
+
   dispose(): void {
     this.backdrop.geometry.dispose();
     this.backdrop.material.dispose();
@@ -305,5 +326,6 @@ export class ClassicalTemple {
     }
     this.godRays.geometry.dispose();
     this.godRays.material.dispose();
+    this.blankCelTexture.dispose();
   }
 }
