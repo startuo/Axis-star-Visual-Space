@@ -92,7 +92,7 @@ export const site = {
   // 严格保留原有 7 个真实外链 URL，一字不改
   links: [
     { id: 'blog-1', code: '01', label: 'OVERSEAS BLOG', zh: '海外博客', url: 'https://axis.1669338073.workers.dev/', kind: 'blog' },
-    { id: 'blog-2', code: '02', label: 'CHINA BLOG', zh: '国内博客', url: 'https://5aefz0rpj-star-0vl490158.maozi.io/', kind: 'blog' },
+    { id: 'blog-2', code: '02', label: 'CHINA BLOG', zh: '国内博客', url: 'https://star-0vl490158.maozi.io/', kind: 'blog' },
     { id: 'axis-lexis-menu', code: '03', label: 'Axis lexis-menu', zh: '开源与工具', url: 'https://sxgcskgvj-axisguanwang-gjs9q0158.maozi.io/', kind: 'project' },
     { id: 'x', code: '04', label: 'X', zh: '动态与思考', url: 'https://x.com/star_xiao7920', kind: 'social' },
     { id: 'github', code: '05', label: 'GitHub', zh: '代码仓库', url: 'https://github.com/startuo', kind: 'social' },
